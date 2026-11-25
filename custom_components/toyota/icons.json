@@ -1,0 +1,35 @@
+{
+  "entity": {
+    "sensor": {
+      "charging_schedules": {
+        "default": "mdi:calendar-multiselect",
+        "state": {
+          "0": "mdi:calendar-blank",
+          "1": "mdi:calendar-today",
+          "unknown": "mdi:calendar-blank-outline",
+          "unavailable": "mdi:calendar-blank"
+        }
+      },
+      "next_scheduled_charging_start": {
+        "default": "mdi:calendar-end",
+        "state": {
+          "unknown": "mdi:calendar-blank-outline"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "service": "mdi:calendar-clock"
+    },
+    "create_charging_schedule": {
+      "service": "mdi:calendar-plus"
+    },
+    "update_charging_schedule": {
+      "service": "mdi:calendar-edit"
+    },
+    "delete_charging_schedule": {
+      "service": "mdi:calendar-remove"
+    }
+  }
+}

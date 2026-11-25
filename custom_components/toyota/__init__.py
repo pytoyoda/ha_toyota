@@ -16,7 +16,10 @@ from typing import TYPE_CHECKING, TypedDict, TypeVar
 import httpcore
 import httpx
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from loguru import logger
@@ -1407,6 +1410,11 @@ async def _async_register_services(hass: HomeAssistant) -> None:  # noqa: C901
         _handle_refresh_electric_realtime_status,
     )
 
+    from .charging_schedule import async_register_schedule_services  # noqa: PLC0415
+    from .charging_time import async_register_charging_time_service  # noqa: PLC0415
+
+    await async_register_charging_time_service(hass)
+    await async_register_schedule_services(hass)
     await _async_register_climate_services(hass)
     await _async_register_trips_services(hass)
 

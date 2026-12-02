@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Töltési ütemezések"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Következő ütemezett töltés kezdete"
+      },
       "remaining_charge_time": {
         "name": "Hátralévő töltési idő"
       },

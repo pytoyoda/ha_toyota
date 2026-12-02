@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Sceidil luchtaithe"
+      },
+      "next_scheduled_charging_start": {
+        "name": "An chéad tús sceidealta eile don luchtú"
+      },
       "remaining_charge_time": {
         "name": "Am luchtaithe atá fágtha"
       },

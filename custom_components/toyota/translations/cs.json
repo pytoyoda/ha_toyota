@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Plány nabíjení"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Příští plánovaný začátek nabíjení"
+      },
       "remaining_charge_time": {
         "name": "Zbývající doba nabíjení"
       },

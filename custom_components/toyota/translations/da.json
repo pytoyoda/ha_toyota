@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Opladningsplaner"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Næste planlagte start for opladning"
+      },
       "remaining_charge_time": {
         "name": "Resterende opladningstid"
       },

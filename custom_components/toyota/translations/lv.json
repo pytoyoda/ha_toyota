@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Uzlādes grafiki"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Nākamās ieplānotās uzlādes sākums"
+      },
       "remaining_charge_time": {
         "name": "Atlikušais uzlādes laiks"
       },

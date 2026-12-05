@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Programe de încărcare"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Următorul început programat al încărcării"
+      },
       "remaining_charge_time": {
         "name": "Timp rămas de încărcare"
       },

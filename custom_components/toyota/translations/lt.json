@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Įkrovimo tvarkaraščiai"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Kito numatyto įkrovimo pradžios laikas"
+      },
       "remaining_charge_time": {
         "name": "Likęs įkrovimo laikas"
       },

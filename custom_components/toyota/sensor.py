@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import date
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from homeassistant.components.sensor import (
@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import PERCENTAGE, UnitOfLength
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .entity import ToyotaBaseEntity
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
     from homeassistant.helpers.typing import StateType
     from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+    from pytoyoda.models.endpoints.electric import ChargingSchedule
     from pytoyoda.models.service_history import ServiceHistory
     from pytoyoda.models.vehicle import Vehicle
 
@@ -270,6 +272,77 @@ CHARGING_STATUS_ENTITY_DESCRIPTION = ToyotaSensorEntityDescription(
         }
     ),
 )
+
+
+def _charging_schedules(vehicle: Vehicle) -> list[ChargingSchedule] | None:
+    """Return the charging schedules reported by the vehicle, if available."""
+    if vehicle.electric_status is None:
+        return None
+    return vehicle.electric_status.charging_schedules
+
+
+def _charging_schedule_attributes(vehicle: Vehicle) -> dict[str, Any] | None:
+    """Format the vehicle's configured charging schedules for HA attributes."""
+    schedules = _charging_schedules(vehicle)
+    if schedules is None:
+        return None
+
+    weekdays = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    return {
+        "schedules": [
+            {
+                "id": schedule.id,
+                "enabled": schedule.enabled,
+                "type": schedule.type,
+                "start_time": (
+                    f"{schedule.start_time.hour:02d}:{schedule.start_time.minute:02d}"
+                ),
+                "end_time": (
+                    None
+                    if schedule.end_time is None
+                    else f"{schedule.end_time.hour:02d}:{schedule.end_time.minute:02d}"
+                ),
+                "days": [day for day in weekdays if getattr(schedule.days, day, 0)],
+            }
+            for schedule in schedules
+        ]
+    }
+
+
+CHARGING_SCHEDULES_ENTITY_DESCRIPTION = ToyotaSensorEntityDescription(
+    key="charging_schedules",
+    translation_key="charging_schedules",
+    value_fn=lambda vehicle: (
+        None if (schedules := _charging_schedules(vehicle)) is None else len(schedules)
+    ),
+    attributes_fn=_charging_schedule_attributes,
+)
+
+
+def _next_scheduled_charging_start(vehicle: Vehicle) -> datetime | None:
+    """Return the next enabled charging start in Home Assistant's time zone."""
+    schedules = _charging_schedules(vehicle)
+    if schedules is None:
+        return None
+    now = dt_util.now()
+    return min(
+        (
+            window.start
+            for schedule in schedules
+            if (window := schedule.next_occurrence(ref=now)) is not None
+        ),
+        default=None,
+    )
+
+
+NEXT_SCHEDULED_CHARGING_START_ENTITY_DESCRIPTION = ToyotaSensorEntityDescription(
+    key="next_scheduled_charging_start",
+    translation_key="next_scheduled_charging_start",
+    device_class=SensorDeviceClass.TIMESTAMP,
+    value_fn=_next_scheduled_charging_start,
+    attributes_fn=lambda vehicle: None,  # noqa: ARG005
+)
+
 REMAINING_CHARGE_TIME_ENTITY_DESCRIPTION = ToyotaSensorEntityDescription(
     key="remaining_charge_time",
     translation_key="remaining_charge_time",
@@ -574,6 +647,24 @@ def create_sensor_configurations(metric_values: bool) -> list[dict[str, Any]]:  
             ),
             "native_unit": "min",
             "suggested_unit": "min",
+        },
+        {
+            "description": CHARGING_SCHEDULES_ENTITY_DESCRIPTION,
+            "capability_check": lambda v: (
+                get_vehicle_capability(v, "econnect_vehicle_status_capable")
+                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
+            ),
+            "native_unit": None,
+            "suggested_unit": None,
+        },
+        {
+            "description": NEXT_SCHEDULED_CHARGING_START_ENTITY_DESCRIPTION,
+            "capability_check": lambda v: (
+                get_vehicle_capability(v, "econnect_vehicle_status_capable")
+                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
+            ),
+            "native_unit": None,
+            "suggested_unit": None,
         },
         {
             "description": LAST_SERVICE_ENTITY_DESCRIPTION,

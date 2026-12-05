@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Laddningsscheman"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Nästa schemalagda laddningsstart"
+      },
       "remaining_charge_time": {
         "name": "Återstående laddningstid"
       },

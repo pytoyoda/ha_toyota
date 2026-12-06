@@ -2271,30 +2271,30 @@ test = ["codespell (==2.4.3)", "freezegun (==1.5.5)", "mypy (==2.3.1)", "pre-com
 
 [[package]]
 name = "hishel"
-version = "1.4.0"
+version = "2.0.0"
 description = "Elegant HTTP Caching for Python"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "hishel-1.4.0-py3-none-any.whl", hash = "sha256:38cb62d7d38fb437dc086f789c26d0cab41310d12497ec3f56dcead4b08571f0"},
-    {file = "hishel-1.4.0.tar.gz", hash = "sha256:e406b052c658ce28629fc31423b9914b637d47d7c923f5fe9e288ec47e4823d1"},
+    {file = "hishel-2.0.0-py3-none-any.whl", hash = "sha256:3e96613d05a13d08d4ee22621dff3aebcdffbe41472efc2b5d4d01d6bd254983"},
+    {file = "hishel-2.0.0.tar.gz", hash = "sha256:f043c88acf9b476fdbf203986253cd4e27e2468a3319b43c3946a641e1cb7696"},
 ]
 
 [package.dependencies]
-anyio = {version = ">=4.9.0", optional = true, markers = "extra == \"httpx\""}
+anyio = {version = ">=4.14.2", optional = true, markers = "extra == \"httpx\""}
 anysqlite = {version = ">=0.0.5", optional = true, markers = "extra == \"httpx\""}
 httpx = {version = ">=0.28.1", optional = true, markers = "extra == \"httpx\""}
-msgpack = ">=1.1.2"
-typing-extensions = ">=4.14.1"
+msgpack = ">=1.2.2"
+typing-extensions = ">=4.16.0"
 
 [package.extras]
-async = ["anyio (>=4.9.0)", "anysqlite (>=0.0.5)"]
-fastapi = ["fastapi (>=0.119.1)"]
-httpx = ["anyio (>=4.9.0)", "anysqlite (>=0.0.5)", "httpx (>=0.28.1)"]
+async = ["anyio (>=4.14.2)", "anysqlite (>=0.0.5)"]
+fastapi = ["anyio (>=4.14.2)", "anysqlite (>=0.0.5)", "fastapi (>=0.141.1)"]
+httpx = ["anyio (>=4.14.2)", "anysqlite (>=0.0.5)", "httpx (>=0.28.1)"]
 httpx2 = ["anyio (>=4.9.0)", "anysqlite (>=0.0.5)", "httpx2 (>=2.9.1)"]
-redis = ["redis (>=7.0.0)"]
-requests = ["requests (>=2.32.5)"]
+redis = ["redis (>=8.1.0)"]
+requests = ["requests (>=2.34.2)"]
 
 [[package]]
 name = "home-assistant-bluetooth"
@@ -2770,14 +2770,14 @@ dev = ["Sphinx (>=5.0.2)", "doc8 (>=0.11.2)", "pytest (>=7.0.1)", "pytest-xdist 
 
 [[package]]
 name = "loguru"
-version = "0.7.3"
+version = "0.8.0"
 description = "Python logging made (stupidly) simple"
 optional = false
-python-versions = "<4.0,>=3.5"
+python-versions = ">=3.5"
 groups = ["main"]
 files = [
-    {file = "loguru-0.7.3-py3-none-any.whl", hash = "sha256:31a33c10c8e1e10422bfd431aeb5d351c7cf7fa671e3c4df004162264b28220c"},
-    {file = "loguru-0.7.3.tar.gz", hash = "sha256:19480589e77d47b8d85b2c827ad95d49bf31b0dcde16593892eb51dd18706eb6"},
+    {file = "loguru-0.8.0-py3-none-any.whl", hash = "sha256:e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069"},
+    {file = "loguru-0.8.0.tar.gz", hash = "sha256:fb3e4623288e37700a0577f6e0ce776cc1860b5d95c657d67f07a2476b304867"},
 ]
 
 [package.dependencies]
@@ -2785,7 +2785,7 @@ colorama = {version = ">=0.3.4", markers = "sys_platform == \"win32\""}
 win32-setctime = {version = ">=1.0.0", markers = "sys_platform == \"win32\""}
 
 [package.extras]
-dev = ["Sphinx (==8.1.3) ; python_version >= \"3.11\"", "build (==1.2.2) ; python_version >= \"3.11\"", "colorama (==0.4.5) ; python_version < \"3.8\"", "colorama (==0.4.6) ; python_version >= \"3.8\"", "exceptiongroup (==1.1.3) ; python_version >= \"3.7\" and python_version < \"3.11\"", "freezegun (==1.1.0) ; python_version < \"3.8\"", "freezegun (==1.5.0) ; python_version >= \"3.8\"", "mypy (==0.910) ; python_version < \"3.6\"", "mypy (==0.971) ; python_version == \"3.6\"", "mypy (==1.13.0) ; python_version >= \"3.8\"", "mypy (==1.4.1) ; python_version == \"3.7\"", "myst-parser (==4.0.0) ; python_version >= \"3.11\"", "pre-commit (==4.0.1) ; python_version >= \"3.9\"", "pytest (==6.1.2) ; python_version < \"3.8\"", "pytest (==8.3.2) ; python_version >= \"3.8\"", "pytest-cov (==2.12.1) ; python_version < \"3.8\"", "pytest-cov (==5.0.0) ; python_version == \"3.8\"", "pytest-cov (==6.0.0) ; python_version >= \"3.9\"", "pytest-mypy-plugins (==1.9.3) ; python_version >= \"3.6\" and python_version < \"3.8\"", "pytest-mypy-plugins (==3.1.0) ; python_version >= \"3.8\"", "sphinx-rtd-theme (==3.0.2) ; python_version >= \"3.11\"", "tox (==3.27.1) ; python_version < \"3.8\"", "tox (==4.23.2) ; python_version >= \"3.8\"", "twine (==6.0.1) ; python_version >= \"3.11\""]
+dev = ["Sphinx (==8.2.1) ; python_version >= \"3.11\"", "build (==1.6.1) ; python_version >= \"3.11\"", "colorama (==0.4.5) ; python_version < \"3.8\"", "colorama (==0.4.6) ; python_version >= \"3.8\"", "exceptiongroup (==1.1.3) ; python_version >= \"3.7\" and python_version < \"3.11\"", "freezegun (==1.1.0) ; python_version < \"3.8\"", "freezegun (==1.5.0) ; python_version >= \"3.8\"", "mypy (==0.910) ; python_version < \"3.6\"", "mypy (==0.971) ; python_version == \"3.6\"", "mypy (==1.14.1) ; python_version == \"3.8\"", "mypy (==1.18.2) ; python_version >= \"3.9\" and python_version < \"3.12\"", "mypy (==1.4.1) ; python_version == \"3.7\"", "mypy (==2.3.1) ; python_version >= \"3.12\"", "myst-parser (==4.0.0) ; python_version >= \"3.11\"", "pre-commit (==4.6.0) ; python_version >= \"3.11\"", "pytest (==6.1.2) ; python_version < \"3.8\"", "pytest (==8.3.2) ; python_version >= \"3.8\" and python_version < \"3.12\"", "pytest (==9.1.1) ; python_version >= \"3.12\"", "pytest-cov (==2.12.1) ; python_version < \"3.8\"", "pytest-cov (==5.0.0) ; python_version == \"3.8\"", "pytest-cov (==6.2.1) ; python_version >= \"3.9\"", "pytest-mypy-plugins (==4.0.3) ; python_version >= \"3.12\" and platform_python_implementation != \"PyPy\"", "sphinx-rtd-theme (==3.1.0) ; python_version >= \"3.11\"", "tox (==3.27.1) ; python_version < \"3.8\"", "tox (==4.24.1) ; python_version >= \"3.8\" and python_version < \"3.12\"", "tox (==4.64.4) ; python_version >= \"3.12\"", "twine (==7.0.0) ; python_version >= \"3.11\""]
 
 [[package]]
 name = "lru-dict"
@@ -5102,23 +5102,23 @@ unidecode = ["Unidecode (>=1.1.1)"]
 
 [[package]]
 name = "pytoyoda"
-version = "6.0.0"
+version = "6.1.0"
 description = "Python client for Toyota Connected Services Europe."
 optional = false
 python-versions = "<4.0,>=3.10"
 groups = ["main"]
 files = [
-    {file = "pytoyoda-6.0.0-py3-none-any.whl", hash = "sha256:50c5663f19c238389421445fc1bac97bad51ade504fb1b9d6f625eae9b835fc4"},
-    {file = "pytoyoda-6.0.0.tar.gz", hash = "sha256:ff4fb9693b8b380ac8313eb7d3643712d023b91f6ddacf7295e7b0cae0ee7954"},
+    {file = "pytoyoda-6.1.0-py3-none-any.whl", hash = "sha256:9500664fcd7ea9c3acb6bac6def9e193329300129e4ee3822652683f0a067957"},
+    {file = "pytoyoda-6.1.0.tar.gz", hash = "sha256:9d8381ec622a427292ef4e9c6601a558381dbe0578436c7903696456b7cc4080"},
 ]
 
 [package.dependencies]
 arrow = ">=1.1,<2.0"
-hishel = {version = ">=1.1.0,<2.0.0", extras = ["httpx"]}
-httpx = ">=0.28.1,<0.29.0"
+hishel = {version = ">=2.0.0,<3.0.0", extras = ["httpx"]}
+httpx = ">=0.28.0,<0.29.0"
 importlib-metadata = ">=9.0.0,<10.0.0"
 langcodes = ">=3.1,<4.0"
-loguru = ">=0.7.3,<0.8.0"
+loguru = ">=0.8.0,<0.9.0"
 pydantic = ">=2.10.4,<3.0.0"
 pyjwt = ">=2.8.0,<3.0.0"
 
@@ -6493,4 +6493,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14.2,<3.15"
-content-hash = "29f1afbbbfa96a017d68d984ff5bf9378a558a7d30ce3cb1214a63f9cddaa7be"
+content-hash = "fe07936766817d5b0e6c2608439e924c97283fb30b8228f342aacb6ccc0d8677"

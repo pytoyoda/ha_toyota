@@ -54,6 +54,23 @@ def _parse_charging_time(value: object, field: str) -> ChargeTime:
 
 def _build_charging_time_settings(call: ServiceCall) -> NextChargeSettings:
     """Validate the service fields and build pytoyoda's charging command."""
+    day = _charging_day(call)
+    charge_type = _charging_type(call)
+    start_time, end_time = _charging_time_window(call, charge_type)
+
+    return NextChargeSettings(
+        command=ChargeCommandType.SET_CHARGING_TIME,
+        reservationCharge=ReservationCharge(
+            chargeType=charge_type,
+            day=day,
+            startTime=start_time,
+            endTime=end_time,
+        ),
+    )
+
+
+def _charging_day(call: ServiceCall) -> str:
+    """Validate and normalize the selected weekday."""
     day = call.data.get(ATTR_CHARGING_DAY)
     if not isinstance(day, str) or day.upper() not in {
         "MONDAY",
@@ -66,7 +83,11 @@ def _build_charging_time_settings(call: ServiceCall) -> NextChargeSettings:
     }:
         msg = "day must be a weekday"
         raise HomeAssistantError(msg)
+    return day.upper()
 
+
+def _charging_type(call: ServiceCall) -> str:
+    """Validate the selected charging-window type."""
     charge_type = call.data.get(ATTR_CHARGING_TYPE)
     if not isinstance(charge_type, str) or charge_type not in {
         "startOnly",
@@ -74,7 +95,13 @@ def _build_charging_time_settings(call: ServiceCall) -> NextChargeSettings:
     }:
         msg = "charge_type must be startOnly or startEnd"
         raise HomeAssistantError(msg)
+    return charge_type
 
+
+def _charging_time_window(
+    call: ServiceCall, charge_type: str
+) -> tuple[ChargeTime, ChargeTime | None]:
+    """Validate and parse the charging window times."""
     start_time = _parse_charging_time(
         call.data.get(ATTR_CHARGING_START_TIME), ATTR_CHARGING_START_TIME
     )
@@ -86,19 +113,12 @@ def _build_charging_time_settings(call: ServiceCall) -> NextChargeSettings:
         msg = "end_time must be omitted for startOnly charging"
         raise HomeAssistantError(msg)
 
-    return NextChargeSettings(
-        command=ChargeCommandType.SET_CHARGING_TIME,
-        reservationCharge=ReservationCharge(
-            chargeType=charge_type,
-            day=day.upper(),
-            startTime=start_time,
-            endTime=(
-                None
-                if raw_end_time is None
-                else _parse_charging_time(raw_end_time, ATTR_CHARGING_END_TIME)
-            ),
-        ),
+    end_time = (
+        None
+        if raw_end_time is None
+        else _parse_charging_time(raw_end_time, ATTR_CHARGING_END_TIME)
     )
+    return start_time, end_time
 
 
 async def _send_charging_time(

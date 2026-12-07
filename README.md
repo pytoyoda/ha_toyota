@@ -386,8 +386,8 @@ If you can confirm that it is working as advertised on older version please open
 
 ### HACS installation (Recommended)
 
-The integration is part of the default HACS repositories, so no custom repository is needed.
-Open HACS and search for `Toyota EU community integration` under integrations.
+The integration is part of the default Marketplace repositories, so no custom repository is needed.
+Open Settings->Marketplace and search for `Toyota EU community integration` under integrations.
 You can choose to install a specific version or from main (Not recommended).
 
 If you added this repository as a custom repository in HACS earlier, you can remove that entry. Your installation keeps working.

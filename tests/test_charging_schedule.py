@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.toyota import _async_register_services
+from custom_components.toyota.services import async_register_services
 from custom_components.toyota.charging_time import (
     _build_charging_time_settings,
     _send_charging_time,
@@ -164,8 +164,8 @@ async def test_registered_charging_time_action_sends_and_refreshes(hass) -> None
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={(DOMAIN, vehicle.vin)}
     )
-    await _async_register_services(hass)
-    await _async_register_services(hass)
+    await async_register_services(hass)
+    await async_register_services(hass)
 
     await hass.services.async_call(
         DOMAIN,
@@ -175,8 +175,9 @@ async def test_registered_charging_time_action_sends_and_refreshes(hass) -> None
     )
     vehicle.send_next_charging_command.assert_awaited_once()
     assert (
-        vehicle.send_next_charging_command.await_args.args[0]
-        .model_dump(by_alias=True, exclude_none=True)["reservationCharge"]["day"]
+        vehicle.send_next_charging_command.await_args.args[0].model_dump(
+            by_alias=True, exclude_none=True
+        )["reservationCharge"]["day"]
         == "WEDNESDAY"
     )
     await hass.async_block_till_done()
@@ -184,7 +185,7 @@ async def test_registered_charging_time_action_sends_and_refreshes(hass) -> None
 
 
 async def test_registered_charging_time_action_rejects_missing_device(hass) -> None:
-    await _async_register_services(hass)
+    await async_register_services(hass)
     with pytest.raises(HomeAssistantError, match="Select at least one"):
         await hass.services.async_call(
             DOMAIN, "set_charging_time", _charging_time_call().data, blocking=True

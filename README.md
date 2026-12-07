@@ -376,7 +376,7 @@ All values will show `None` if no data is available for the period.
 
 ### Prerequisites
 
-Use Home Assistant build 2023.12 or above.
+Use Home Assistant build 2026.1.0 or above.
 
 If you can confirm that it is working as advertised on older version please open a PR.
 

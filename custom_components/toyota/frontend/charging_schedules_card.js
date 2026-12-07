@@ -426,7 +426,7 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
       const result = await this._hass.callWS({
         type: "frontend/get_translations",
         language,
-        category: "card",
+        category: "selector",
         integration: ["toyota"],
       });
       this._translations = result.resources || result;
@@ -474,7 +474,9 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
       syncing: "Syncing schedules with vehicle…",
     };
     return (
-      this._translations?.[`component.toyota.card.${key}`] ||
+      this._translations?.[
+        `component.toyota.selector.charging_schedules_card.options.${key}`
+      ] ||
       fallback[key] ||
       key
     );
@@ -558,8 +560,9 @@ class ToyotaChargingSchedulesCardEditor extends HTMLElement {
 
   _text(key) {
     return (
-      this._translations?.[`component.toyota.card.${key}`] ||
-      "Select a charging schedules sensor"
+      this._translations?.[
+        `component.toyota.selector.charging_schedules_card.options.${key}`
+      ] || "Select a charging schedules sensor"
     );
   }
 
@@ -571,7 +574,7 @@ class ToyotaChargingSchedulesCardEditor extends HTMLElement {
       const result = await this._hass.callWS({
         type: "frontend/get_translations",
         language,
-        category: "card",
+        category: "selector",
         integration: ["toyota"],
       });
       this._translations = result.resources || result;

@@ -10,7 +10,7 @@ import pytest
 from homeassistant.components.device_tracker import SourceType
 from homeassistant.core import State
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     mock_restore_cache,
 )

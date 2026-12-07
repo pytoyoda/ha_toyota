@@ -30,6 +30,7 @@
   - [Sensor(s)](#sensors)
   - [Button(s)](#buttons)
   - [Service(s)](#services)
+  - [Charging schedules card](#charging-schedules-card)
   - [Smart status refresh](#smart-status-refresh)
   - [Statistics sensors](#statistics-sensors)
     - [Important](#important)
@@ -252,6 +253,7 @@ status support).
 | `toyota.create_charging_schedule`         | Creates one recurring vehicle charging schedule. See [Charging schedules](#charging-schedules).                                                                        |
 | `toyota.update_charging_schedule`         | Replaces one recurring vehicle charging schedule by ID. See [Charging schedules](#charging-schedules).                                                                 |
 | `toyota.delete_charging_schedule`         | Deletes one recurring vehicle charging schedule by ID. See [Charging schedules](#charging-schedules).                                                                  |
+| `toyota.apply_charging_schedules`         | Reconciles all recurring schedules for one vehicle in one staged, notification-paced batch. Used by the dashboard card.                                                |
 | `toyota.start_climate`                    | Sends temperature, defrost, steering-wheel heater and/or seat-heater levels as **one** consolidated climate-control start - see the [climate quota warning](#climate). |
 | `toyota.get_trip_route`                   | Read-only: returns the cached GPS route polyline for a single cached trip, by trip id.                                                                                 |
 
@@ -310,6 +312,39 @@ delete require the `schedule_id` shown in the charging schedules sensor.
 Times use the vehicle's local schedule time. Toyota's acknowledgement does
 not confirm the vehicle applied the change: check the sensor or MyToyota app
 before retrying, especially after a timeout.
+
+### Charging schedules card
+
+The integration automatically registers a custom Lovelace card named
+**Toyota charging schedules**. It is not added to Home Assistant's device page
+automatically; add it to any dashboard, either from the card picker or with:
+
+```yaml
+type: custom:toyota-charging-schedules-card
+entity: sensor.<vehicle_alias>_charging_schedules
+```
+
+The card provides one vehicle-level editor for all recurring charging
+schedules:
+
+- add and delete schedules, up to Toyota's five-schedule limit;
+- enable or disable each schedule;
+- edit start time and optional end time with an Android-style, 5-minute clock
+  picker;
+- select active weekdays;
+- collapse schedules for a compact overview;
+- stage several changes and revert or apply them together.
+
+Applying a batch sends each changed schedule separately. Before the next
+change is submitted, the integration waits for Toyota's matching notification
+so it does not overload the vehicle while the previous remote command is still
+being processed. After all writes are acknowledged, one realtime electric
+status refresh synchronizes the vehicle's reported schedules.
+
+While commands are being submitted and refreshed, the card shows the
+anticipated state and blocks further edits. It automatically updates and
+unlocks when Home Assistant receives matching vehicle data. If synchronization
+does not complete, it returns to the last reported state after 30 seconds.
 
 ### Smart status refresh
 

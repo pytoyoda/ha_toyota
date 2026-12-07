@@ -311,5 +311,30 @@
         "name": "Rattvarmer"
       }
     }
+  },
+  "card": {
+    "title": "Ladeplaner",
+    "entity_not_found": "Entitet ikke funnet",
+    "max_schedules": "Maksimalt 5 ladeplaner nådd",
+    "add_schedule": "Legg til ladeplan",
+    "apply_changes": "Bruk endringer",
+    "applying": "Bruker…",
+    "revert_changes": "Tilbakestill endringer",
+    "schedule": "Ladeplan",
+    "new_schedule": "Ny ladeplan",
+    "delete_schedule": "Slett ladeplan",
+    "enabled": "Aktivert",
+    "start_time": "Starttid",
+    "end_time": "Sluttid",
+    "active_days": "Aktive dager",
+    "set_start_time": "Angi starttid",
+    "set_end_time": "Angi sluttid",
+    "cancel": "Avbryt",
+    "set_time": "Angi tid",
+    "select_weekday": "Velg minst én ukedag",
+    "rejected": "Toyota avviste oppdateringen",
+    "select_sensor": "Velg sensor for ladeplaner",
+    "description": "Rediger alle ladeplaner for et Toyota-kjøretøy",
+    "syncing": "Synkroniserer ladeplaner med kjøretøyet…"
   }
 }

@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import time
+from datetime import datetime, time
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from pydantic import ValidationError
 
 from .charging_time import _parse_charging_time
@@ -20,7 +22,7 @@ from .service_helpers import (
 from .utils import command_failure_reason, record_command_result
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping
+    from collections.abc import Awaitable, Callable
 
     from homeassistant.core import HomeAssistant, ServiceCall
     from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -38,7 +40,16 @@ _ACTIONS = (
     "create_charging_schedule",
     "update_charging_schedule",
     "delete_charging_schedule",
+    "apply_charging_schedules",
 )
+_MAX_SCHEDULES = 5
+_SCHEDULE_NOTIFICATION_TIMEOUT = 90
+_SCHEDULE_POLL_INTERVAL = 3
+_SCHEDULE_NOTIFICATION_CATEGORY = {
+    "create_charging_schedule": "ChargingScheduleCreate",
+    "update_charging_schedule": "ChargingScheduleUpdate",
+    "delete_charging_schedule": "ChargingScheduleRemove",
+}
 _MISSING_SUPPORT = (
     "Recurring schedule actions require a pytoyoda version with schedule write support"
 )
@@ -57,6 +68,9 @@ def _schedule_time(value: object, field: str) -> ChargeTime:
     local_time = time.fromisoformat(value) if isinstance(value, str) else value
     if isinstance(local_time, time) and local_time.tzinfo is not None:
         msg = f"{field} must be a local time without a timezone"
+        raise HomeAssistantError(msg)
+    if local_time.minute % 5:
+        msg = f"{field} must use a five-minute step"
         raise HomeAssistantError(msg)
     return parsed
 
@@ -115,12 +129,12 @@ def _schedule_enabled(data: Mapping[str, Any]) -> bool:
 
 
 def _schedule_charge_type(data: Mapping[str, Any]) -> str:
-    """Validate the schedule charge type."""
-    charge_type = data.get("charge_type")
-    if charge_type not in ("startOnly", "startEnd"):
+    """Derive the charge type from whether an end time exists."""
+    charge_type = "startEnd" if data.get("end_time") is not None else "startOnly"
+    requested_type = data.get("charge_type")
+    if requested_type is not None and requested_type != charge_type:
         msg = "charge_type must be startOnly or startEnd"
         raise HomeAssistantError(msg)
-
     return charge_type
 
 
@@ -158,6 +172,18 @@ def _resolve_vehicle(
 ) -> tuple[str, Vehicle, DataUpdateCoordinator[list[VehicleData]]]:
     """Resolve exactly one live Toyota vehicle."""
     device_ids = _extract_device_ids(call)
+    if not device_ids and (entity_ids := call.data.get("entity_id")):
+        if isinstance(entity_ids, str):
+            entity_ids = [entity_ids]
+        registry = er.async_get(hass)
+        device_ids = list(
+            {
+                entry.device_id
+                for entity_id in entity_ids
+                if (entry := registry.async_get(entity_id)) is not None
+                and entry.device_id is not None
+            }
+        )
     if len(device_ids) != 1:
         msg = "Select exactly one Toyota vehicle"
         raise HomeAssistantError(msg)
@@ -183,6 +209,9 @@ def _resolve_vehicle(
 async def _handle_schedule_service(hass: HomeAssistant, call: ServiceCall) -> None:
     """Send a single explicit write to the selected vehicle."""
     entry_id, vehicle, coordinator = _resolve_vehicle(hass, call)
+    if call.service == _ACTIONS[3]:
+        await _apply_schedules(hass, entry_id, vehicle, coordinator, call.data)
+        return
     action = call.service
     write = _schedule_write_arguments(action, call.data)
     command = getattr(vehicle, action, None)
@@ -194,6 +223,214 @@ async def _handle_schedule_service(hass: HomeAssistant, call: ServiceCall) -> No
         response = await _send_schedule_command(hass, entry_id, vehicle, write, command)
         _validate_schedule_response(hass, entry_id, vehicle, write.action, response)
         hass.async_create_task(coordinator.async_request_refresh())
+
+
+def _reported_schedule_data(vehicle: Vehicle) -> dict[int, dict[str, Any]]:
+    """Return the latest reported schedules in service field format."""
+    electric_status = getattr(vehicle, "electric_status", None)
+    schedules = (
+        None
+        if electric_status is None
+        else getattr(electric_status, "charging_schedules", None)
+    )
+    if schedules is None:
+        msg = "The vehicle does not expose recurring charging schedules"
+        raise HomeAssistantError(msg)
+    return {
+        schedule.id: {
+            "schedule_id": schedule.id,
+            "enabled": schedule.enabled,
+            "charge_type": schedule.type,
+            "days": [
+                day for day in _WEEKDAYS if bool(getattr(schedule.days, day, False))
+            ],
+            "start_time": (
+                f"{schedule.start_time.hour:02d}:{schedule.start_time.minute:02d}"
+            ),
+            "end_time": (
+                None
+                if schedule.end_time is None
+                else f"{schedule.end_time.hour:02d}:{schedule.end_time.minute:02d}"
+            ),
+        }
+        for schedule in schedules
+    }
+
+
+def _desired_schedules(
+    data: Mapping[str, Any],
+) -> tuple[dict[int, Mapping[str, Any]], list[Mapping[str, Any]]]:
+    """Validate the complete desired schedule set."""
+    raw = data.get("schedules")
+    if not isinstance(raw, list) or len(raw) > _MAX_SCHEDULES:
+        msg = f"schedules must be a list containing at most {_MAX_SCHEDULES} items"
+        raise HomeAssistantError(msg)
+    existing: dict[int, Mapping[str, Any]] = {}
+    new: list[Mapping[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, Mapping):
+            msg = "Each schedule must be an object"
+            raise HomeAssistantError(msg)
+        _schedule_request(item)
+        if "schedule_id" in item:
+            schedule_id = _schedule_id(item)
+            if schedule_id in existing:
+                msg = "schedule_id values must be unique"
+                raise HomeAssistantError(msg)
+            existing[schedule_id] = item
+        else:
+            new.append(item)
+    return existing, new
+
+
+def _comparable_schedule(data: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Normalize a schedule for semantic change detection."""
+
+    def normalize_time(value: object) -> str | None:
+        if value is None:
+            return None
+        return time.fromisoformat(str(value)).strftime("%H:%M")
+
+    days = data.get("days")
+    return (
+        data.get("schedule_id"),
+        data.get("enabled"),
+        "startEnd" if data.get("end_time") is not None else "startOnly",
+        tuple(day for day in _WEEKDAYS if day in (days or [])),
+        normalize_time(data.get("start_time")),
+        normalize_time(data.get("end_time")),
+    )
+
+
+async def _apply_schedules(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    coordinator: DataUpdateCoordinator[list[VehicleData]],
+    data: Mapping[str, Any],
+) -> None:
+    """Reconcile one vehicle's schedules under one write lock and refresh."""
+    desired, new = _desired_schedules(data)
+    locks = hass.data[DOMAIN].setdefault("_charging_schedule_locks", {})
+    lock = locks.setdefault((entry_id, vehicle.vin), asyncio.Lock())
+    async with lock:
+        reported = _reported_schedule_data(vehicle)
+        unknown = desired.keys() - reported.keys()
+        if unknown:
+            msg = f"Unknown schedule_id values: {sorted(unknown)}"
+            raise HomeAssistantError(msg)
+        deletes = reported.keys() - desired.keys()
+        updates = [
+            (schedule_id, item)
+            for schedule_id, item in desired.items()
+            if _comparable_schedule(item) != _comparable_schedule(reported[schedule_id])
+        ]
+        if len(deletes) + len(updates) + len(new) == 0:
+            return
+        try:
+            for schedule_id in sorted(deletes):
+                marker = await _schedule_notification_marker(
+                    vehicle, "delete_charging_schedule"
+                )
+                await _send_validated_write(
+                    hass,
+                    entry_id,
+                    vehicle,
+                    "delete_charging_schedule",
+                    {"schedule_id": schedule_id},
+                )
+                await _wait_for_schedule_notification(
+                    vehicle, "delete_charging_schedule", marker
+                )
+            for _, item in updates:
+                marker = await _schedule_notification_marker(
+                    vehicle, "update_charging_schedule"
+                )
+                await _send_validated_write(
+                    hass,
+                    entry_id,
+                    vehicle,
+                    "update_charging_schedule",
+                    item,
+                )
+                await _wait_for_schedule_notification(
+                    vehicle, "update_charging_schedule", marker
+                )
+            for item in new:
+                marker = await _schedule_notification_marker(
+                    vehicle, "create_charging_schedule"
+                )
+                await _send_validated_write(
+                    hass,
+                    entry_id,
+                    vehicle,
+                    "create_charging_schedule",
+                    item,
+                )
+                await _wait_for_schedule_notification(
+                    vehicle, "create_charging_schedule", marker
+                )
+            if deletes or updates or new:
+                await vehicle.refresh_electric_realtime_status()
+        finally:
+            await coordinator.async_request_refresh()
+
+
+async def _send_validated_write(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    action: str,
+    data: Mapping[str, Any],
+) -> None:
+    """Validate, send and verify one write without refreshing between writes."""
+    write = _schedule_write_arguments(action, data)
+    command = getattr(vehicle, action, None)
+    if not callable(command):
+        raise HomeAssistantError(_MISSING_SUPPORT)
+    response = await _send_schedule_command(hass, entry_id, vehicle, write, command)
+    _validate_schedule_response(hass, entry_id, vehicle, action, response)
+
+
+async def _raw_notifications(vehicle: Vehicle) -> list[Any]:
+    """Load the raw notification models directly from Toyota."""
+    response = await vehicle._api.get_notifications(vehicle.vin)  # noqa: SLF001
+    notifications: list[Any] = []
+    for payload in response.payload or []:
+        notifications.extend(payload.notifications or [])
+    return notifications
+
+
+async def _schedule_notification_marker(vehicle: Vehicle, action: str) -> set[datetime]:
+    """Capture matching notification dates before starting a command."""
+    category = _SCHEDULE_NOTIFICATION_CATEGORY[action]
+    return {
+        notification.notification_date
+        for notification in await _raw_notifications(vehicle)
+        if notification.category == category and notification.notification_date
+    }
+
+
+async def _wait_for_schedule_notification(
+    vehicle: Vehicle, action: str, before: set[datetime]
+) -> None:
+    """Wait for a new Toyota notification after a schedule operation."""
+    category = _SCHEDULE_NOTIFICATION_CATEGORY[action]
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + _SCHEDULE_NOTIFICATION_TIMEOUT
+    while loop.time() < deadline:
+        await asyncio.sleep(_SCHEDULE_POLL_INTERVAL)
+        notifications = [
+            notification
+            for notification in await _raw_notifications(vehicle)
+            if notification.category == category
+            and notification.notification_date
+            and notification.notification_date not in before
+        ]
+        if notifications:
+            return
+    msg = f"Toyota did not confirm {category} before the next schedule write"
+    raise HomeAssistantError(msg)
 
 
 def _schedule_write_arguments(action: str, data: Mapping[str, Any]) -> _ScheduleWrite:
@@ -273,12 +510,11 @@ def _validate_schedule_response(
 
 async def async_register_schedule_services(hass: HomeAssistant) -> None:
     """Register actions for creating, replacing and deleting schedules."""
-    if hass.services.has_service(DOMAIN, _ACTIONS[0]):
-        return
 
     async def handle(call: ServiceCall) -> None:
         """Send a single explicit write to the selected vehicle."""
         await _handle_schedule_service(hass, call)
 
     for action in _ACTIONS:
-        hass.services.async_register(DOMAIN, action, handle)
+        if not hass.services.has_service(DOMAIN, action):
+            hass.services.async_register(DOMAIN, action, handle)

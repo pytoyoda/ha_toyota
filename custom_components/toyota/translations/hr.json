@@ -311,5 +311,30 @@
         "name": "Grijanje volana"
       }
     }
+  },
+  "card": {
+    "title": "Rasporedi punjenja",
+    "entity_not_found": "Entitet nije pronađen",
+    "max_schedules": "Dosegnuto je najviše 5 rasporeda",
+    "add_schedule": "Dodaj raspored",
+    "apply_changes": "Primijeni promjene",
+    "applying": "Primjena…",
+    "revert_changes": "Vrati promjene",
+    "schedule": "Raspored",
+    "new_schedule": "Novi raspored",
+    "delete_schedule": "Izbriši raspored",
+    "enabled": "Omogućeno",
+    "start_time": "Vrijeme početka",
+    "end_time": "Vrijeme završetka",
+    "active_days": "Aktivni dani",
+    "set_start_time": "Postavi vrijeme početka",
+    "set_end_time": "Postavi vrijeme završetka",
+    "cancel": "Odustani",
+    "set_time": "Postavi vrijeme",
+    "select_weekday": "Odaberite barem jedan dan",
+    "rejected": "Toyota je odbila ažuriranje",
+    "select_sensor": "Odaberite senzor rasporeda punjenja",
+    "description": "Uredi sve rasporede punjenja Toyota vozila",
+    "syncing": "Sinkronizacija rasporeda s vozilom…"
   }
 }

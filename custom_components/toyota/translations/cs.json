@@ -311,5 +311,30 @@
         "name": "Vyhřívání volantu"
       }
     }
+  },
+  "card": {
+    "title": "Plány nabíjení",
+    "entity_not_found": "Entita nenalezena",
+    "max_schedules": "Dosažen limit 5 plánů",
+    "add_schedule": "Přidat plán",
+    "apply_changes": "Použít změny",
+    "applying": "Používání…",
+    "revert_changes": "Vrátit změny",
+    "schedule": "Plán",
+    "new_schedule": "Nový plán",
+    "delete_schedule": "Odstranit plán",
+    "enabled": "Zapnuto",
+    "start_time": "Čas začátku",
+    "end_time": "Čas konce",
+    "active_days": "Aktivní dny",
+    "set_start_time": "Nastavit čas začátku",
+    "set_end_time": "Nastavit čas konce",
+    "cancel": "Zrušit",
+    "set_time": "Nastavit čas",
+    "select_weekday": "Vyberte alespoň jeden den",
+    "rejected": "Toyota odmítla aktualizaci",
+    "select_sensor": "Vyberte senzor plánů nabíjení",
+    "description": "Upravit všechny plány nabíjení vozidla Toyota",
+    "syncing": "Synchronizace plánů s vozidlem…"
   }
 }

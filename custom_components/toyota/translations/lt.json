@@ -311,5 +311,30 @@
         "name": "Vairo šildymas"
       }
     }
+  },
+  "card": {
+    "title": "Įkrovimo tvarkaraščiai",
+    "entity_not_found": "Esybė nerasta",
+    "max_schedules": "Pasiektas 5 tvarkaraščių limitas",
+    "add_schedule": "Pridėti tvarkaraštį",
+    "apply_changes": "Taikyti pakeitimus",
+    "applying": "Taikoma…",
+    "revert_changes": "Atkurti pakeitimus",
+    "schedule": "Tvarkaraštis",
+    "new_schedule": "Naujas tvarkaraštis",
+    "delete_schedule": "Ištrinti tvarkaraštį",
+    "enabled": "Įjungta",
+    "start_time": "Pradžios laikas",
+    "end_time": "Pabaigos laikas",
+    "active_days": "Aktyvios dienos",
+    "set_start_time": "Nustatyti pradžios laiką",
+    "set_end_time": "Nustatyti pabaigos laiką",
+    "cancel": "Atšaukti",
+    "set_time": "Nustatyti laiką",
+    "select_weekday": "Pasirinkite bent vieną dieną",
+    "rejected": "Toyota atmetė atnaujinimą",
+    "select_sensor": "Pasirinkite įkrovimo tvarkaraščių jutiklį",
+    "description": "Redaguoti visus Toyota transporto priemonės įkrovimo tvarkaraščius",
+    "syncing": "Tvarkaraščiai sinchronizuojami su transporto priemone…"
   }
 }

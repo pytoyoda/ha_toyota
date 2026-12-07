@@ -311,5 +311,30 @@
         "name": "Riscaldamento volante"
       }
     }
+  },
+  "card": {
+    "title": "Programmi di ricarica",
+    "entity_not_found": "Entità non trovata",
+    "max_schedules": "Raggiunto il massimo di 5 programmi",
+    "add_schedule": "Aggiungi programma",
+    "apply_changes": "Applica modifiche",
+    "applying": "Applicazione…",
+    "revert_changes": "Ripristina modifiche",
+    "schedule": "Programma",
+    "new_schedule": "Nuovo programma",
+    "delete_schedule": "Elimina programma",
+    "enabled": "Abilitato",
+    "start_time": "Ora di inizio",
+    "end_time": "Ora di fine",
+    "active_days": "Giorni attivi",
+    "set_start_time": "Imposta ora di inizio",
+    "set_end_time": "Imposta ora di fine",
+    "cancel": "Annulla",
+    "set_time": "Imposta ora",
+    "select_weekday": "Seleziona almeno un giorno",
+    "rejected": "Toyota ha rifiutato l’aggiornamento",
+    "select_sensor": "Seleziona il sensore dei programmi di ricarica",
+    "description": "Modifica tutti i programmi di ricarica di un veicolo Toyota",
+    "syncing": "Sincronizzazione dei programmi con il veicolo…"
   }
 }

@@ -12,6 +12,8 @@ from typing import TYPE_CHECKING, Any
 
 import httpcore
 import httpx
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http.server import StaticPathConfig
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
@@ -306,8 +308,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     await async_register_services(hass)
+    await _async_register_schedule_card(hass)
 
     return True
+
+
+async def _async_register_schedule_card(hass: HomeAssistant) -> None:
+    """Make the charging schedule Lovelace card available globally."""
+    bucket = hass.data[DOMAIN]
+    if bucket.setdefault("_charging_schedule_card_registered", False):
+        return
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(
+                "/api/toyota/charging-schedules-card.js",
+                str(Path(__file__).parent / "frontend" / "charging_schedules_card.js"),
+                cache_headers=False,
+            )
+        ]
+    )
+    add_extra_js_url(hass, "/api/toyota/charging-schedules-card.js?v=1")
+    bucket["_charging_schedule_card_registered"] = True
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:

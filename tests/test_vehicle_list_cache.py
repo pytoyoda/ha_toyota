@@ -169,7 +169,7 @@ async def test_cold_start_uses_persisted_vehicle_list_when_get_vehicles_fails(
         "custom_components.toyota.MyT",
         _fake_client_factory(ToyotaApiError("Request Failed. 500, boom")),
     )
-    monkeypatch.setattr("custom_components.toyota.decide", _serve_from_cache_decision)
+    monkeypatch.setattr("custom_components.toyota.fleet_fetcher.decide", _serve_from_cache_decision)
     monkeypatch.setattr(
         "custom_components.toyota._async_register_services", AsyncMock()
     )

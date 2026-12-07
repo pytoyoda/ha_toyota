@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 from pydantic import BaseModel
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.toyota.const import DOMAIN
 from custom_components.toyota.diagnostics import (

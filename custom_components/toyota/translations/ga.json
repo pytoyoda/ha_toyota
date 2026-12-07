@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Sceidil luchtaithe",
+        "entity_not_found": "Níor aimsíodh an t-eintiteas",
+        "max_schedules": "Uasmhéid 5 sceideal bainte amach",
+        "add_schedule": "Cuir sceideal leis",
+        "apply_changes": "Cuir athruithe i bhfeidhm",
+        "applying": "Á gcur i bhfeidhm…",
+        "revert_changes": "Cealaigh athruithe",
+        "schedule": "Sceideal",
+        "new_schedule": "Sceideal nua",
+        "delete_schedule": "Scrios sceideal",
+        "enabled": "Cumasaithe",
+        "start_time": "Am tosaithe",
+        "end_time": "Am críochnaithe",
+        "active_days": "Laethanta gníomhacha",
+        "set_start_time": "Socraigh am tosaithe",
+        "set_end_time": "Socraigh am críochnaithe",
+        "cancel": "Cealaigh",
+        "set_time": "Socraigh am",
+        "select_weekday": "Roghnaigh lá amháin ar a laghad",
+        "rejected": "Dhiúltaigh Toyota don nuashonrú",
+        "select_sensor": "Roghnaigh braiteoir sceideal luchtaithe",
+        "description": "Cuir gach sceideal luchtaithe d’fheithicil Toyota in eagar",
+        "syncing": "Sceidil á sioncrónú leis an bhfeithicil…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Téitheoir an roth stiúrtha"
       }
     }
-  },
-  "card": {
-    "title": "Sceidil luchtaithe",
-    "entity_not_found": "Níor aimsíodh an t-eintiteas",
-    "max_schedules": "Uasmhéid 5 sceideal bainte amach",
-    "add_schedule": "Cuir sceideal leis",
-    "apply_changes": "Cuir athruithe i bhfeidhm",
-    "applying": "Á gcur i bhfeidhm…",
-    "revert_changes": "Cealaigh athruithe",
-    "schedule": "Sceideal",
-    "new_schedule": "Sceideal nua",
-    "delete_schedule": "Scrios sceideal",
-    "enabled": "Cumasaithe",
-    "start_time": "Am tosaithe",
-    "end_time": "Am críochnaithe",
-    "active_days": "Laethanta gníomhacha",
-    "set_start_time": "Socraigh am tosaithe",
-    "set_end_time": "Socraigh am críochnaithe",
-    "cancel": "Cealaigh",
-    "set_time": "Socraigh am",
-    "select_weekday": "Roghnaigh lá amháin ar a laghad",
-    "rejected": "Dhiúltaigh Toyota don nuashonrú",
-    "select_sensor": "Roghnaigh braiteoir sceideal luchtaithe",
-    "description": "Cuir gach sceideal luchtaithe d’fheithicil Toyota in eagar",
-    "syncing": "Sceidil á sioncrónú leis an bhfeithicil…"
   }
 }

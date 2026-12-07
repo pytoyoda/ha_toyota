@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Plány nabíjania",
+        "entity_not_found": "Entita sa nenašla",
+        "max_schedules": "Dosiahnutý limit 5 plánov",
+        "add_schedule": "Pridať plán",
+        "apply_changes": "Použiť zmeny",
+        "applying": "Používanie…",
+        "revert_changes": "Vrátiť zmeny",
+        "schedule": "Plán",
+        "new_schedule": "Nový plán",
+        "delete_schedule": "Odstrániť plán",
+        "enabled": "Zapnuté",
+        "start_time": "Čas začiatku",
+        "end_time": "Čas konca",
+        "active_days": "Aktívne dni",
+        "set_start_time": "Nastaviť čas začiatku",
+        "set_end_time": "Nastaviť čas konca",
+        "cancel": "Zrušiť",
+        "set_time": "Nastaviť čas",
+        "select_weekday": "Vyberte aspoň jeden deň",
+        "rejected": "Toyota odmietla aktualizáciu",
+        "select_sensor": "Vyberte senzor plánov nabíjania",
+        "description": "Upraviť všetky plány nabíjania vozidla Toyota",
+        "syncing": "Synchronizácia plánov s vozidlom…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Ohrev volantu"
       }
     }
-  },
-  "card": {
-    "title": "Plány nabíjania",
-    "entity_not_found": "Entita sa nenašla",
-    "max_schedules": "Dosiahnutý limit 5 plánov",
-    "add_schedule": "Pridať plán",
-    "apply_changes": "Použiť zmeny",
-    "applying": "Používanie…",
-    "revert_changes": "Vrátiť zmeny",
-    "schedule": "Plán",
-    "new_schedule": "Nový plán",
-    "delete_schedule": "Odstrániť plán",
-    "enabled": "Zapnuté",
-    "start_time": "Čas začiatku",
-    "end_time": "Čas konca",
-    "active_days": "Aktívne dni",
-    "set_start_time": "Nastaviť čas začiatku",
-    "set_end_time": "Nastaviť čas konca",
-    "cancel": "Zrušiť",
-    "set_time": "Nastaviť čas",
-    "select_weekday": "Vyberte aspoň jeden deň",
-    "rejected": "Toyota odmietla aktualizáciu",
-    "select_sensor": "Vyberte senzor plánov nabíjania",
-    "description": "Upraviť všetky plány nabíjania vozidla Toyota",
-    "syncing": "Synchronizácia plánov s vozidlom…"
   }
 }

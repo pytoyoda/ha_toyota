@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Programes de càrrega",
+        "entity_not_found": "Entitat no trobada",
+        "max_schedules": "S’ha assolit el màxim de 5 programes",
+        "add_schedule": "Afegeix programa",
+        "apply_changes": "Aplica els canvis",
+        "applying": "S’estan aplicant…",
+        "revert_changes": "Reverteix els canvis",
+        "schedule": "Programa",
+        "new_schedule": "Programa nou",
+        "delete_schedule": "Suprimeix el programa",
+        "enabled": "Activat",
+        "start_time": "Hora d’inici",
+        "end_time": "Hora de fi",
+        "active_days": "Dies actius",
+        "set_start_time": "Defineix l’hora d’inici",
+        "set_end_time": "Defineix l’hora de fi",
+        "cancel": "Cancel·la",
+        "set_time": "Defineix l’hora",
+        "select_weekday": "Seleccioneu almenys un dia",
+        "rejected": "Toyota ha rebutjat l’actualització",
+        "select_sensor": "Seleccioneu el sensor de programes de càrrega",
+        "description": "Edita tots els programes de càrrega d’un vehicle Toyota",
+        "syncing": "S’estan sincronitzant els programes amb el vehicle…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Escalfador del volant"
       }
     }
-  },
-  "card": {
-    "title": "Programes de càrrega",
-    "entity_not_found": "Entitat no trobada",
-    "max_schedules": "S’ha assolit el màxim de 5 programes",
-    "add_schedule": "Afegeix programa",
-    "apply_changes": "Aplica els canvis",
-    "applying": "S’estan aplicant…",
-    "revert_changes": "Reverteix els canvis",
-    "schedule": "Programa",
-    "new_schedule": "Programa nou",
-    "delete_schedule": "Suprimeix el programa",
-    "enabled": "Activat",
-    "start_time": "Hora d’inici",
-    "end_time": "Hora de fi",
-    "active_days": "Dies actius",
-    "set_start_time": "Defineix l’hora d’inici",
-    "set_end_time": "Defineix l’hora de fi",
-    "cancel": "Cancel·la",
-    "set_time": "Defineix l’hora",
-    "select_weekday": "Seleccioneu almenys un dia",
-    "rejected": "Toyota ha rebutjat l’actualització",
-    "select_sensor": "Seleccioneu el sensor de programes de càrrega",
-    "description": "Edita tots els programes de càrrega d’un vehicle Toyota",
-    "syncing": "S’estan sincronitzant els programes amb el vehicle…"
   }
 }

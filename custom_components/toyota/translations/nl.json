@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Laadschema’s",
+        "entity_not_found": "Entiteit niet gevonden",
+        "max_schedules": "Maximum van 5 schema’s bereikt",
+        "add_schedule": "Schema toevoegen",
+        "apply_changes": "Wijzigingen toepassen",
+        "applying": "Toepassen…",
+        "revert_changes": "Wijzigingen ongedaan maken",
+        "schedule": "Schema",
+        "new_schedule": "Nieuw schema",
+        "delete_schedule": "Schema verwijderen",
+        "enabled": "Ingeschakeld",
+        "start_time": "Begintijd",
+        "end_time": "Eindtijd",
+        "active_days": "Actieve dagen",
+        "set_start_time": "Begintijd instellen",
+        "set_end_time": "Eindtijd instellen",
+        "cancel": "Annuleren",
+        "set_time": "Tijd instellen",
+        "select_weekday": "Selecteer minstens één weekdag",
+        "rejected": "Toyota heeft de update geweigerd",
+        "select_sensor": "Sensor voor laadschema’s selecteren",
+        "description": "Alle laadprogramma’s van een Toyota-voertuig bewerken",
+        "syncing": "Schema’s synchroniseren met het voertuig…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Stuurwielverwarming"
       }
     }
-  },
-  "card": {
-    "title": "Laadschema’s",
-    "entity_not_found": "Entiteit niet gevonden",
-    "max_schedules": "Maximum van 5 schema’s bereikt",
-    "add_schedule": "Schema toevoegen",
-    "apply_changes": "Wijzigingen toepassen",
-    "applying": "Toepassen…",
-    "revert_changes": "Wijzigingen ongedaan maken",
-    "schedule": "Schema",
-    "new_schedule": "Nieuw schema",
-    "delete_schedule": "Schema verwijderen",
-    "enabled": "Ingeschakeld",
-    "start_time": "Begintijd",
-    "end_time": "Eindtijd",
-    "active_days": "Actieve dagen",
-    "set_start_time": "Begintijd instellen",
-    "set_end_time": "Eindtijd instellen",
-    "cancel": "Annuleren",
-    "set_time": "Tijd instellen",
-    "select_weekday": "Selecteer minstens één weekdag",
-    "rejected": "Toyota heeft de update geweigerd",
-    "select_sensor": "Sensor voor laadschema’s selecteren",
-    "description": "Alle laadprogramma’s van een Toyota-voertuig bewerken",
-    "syncing": "Schema’s synchroniseren met het voertuig…"
   }
 }

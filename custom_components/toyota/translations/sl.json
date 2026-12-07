@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Načrti polnjenja",
+        "entity_not_found": "Entiteta ni bila najdena",
+        "max_schedules": "Dosežena je omejitev 5 načrtov",
+        "add_schedule": "Dodaj načrt",
+        "apply_changes": "Uporabi spremembe",
+        "applying": "Uporaba…",
+        "revert_changes": "Povrni spremembe",
+        "schedule": "Načrt",
+        "new_schedule": "Nov načrt",
+        "delete_schedule": "Izbriši načrt",
+        "enabled": "Omogočeno",
+        "start_time": "Začetni čas",
+        "end_time": "Končni čas",
+        "active_days": "Aktivni dnevi",
+        "set_start_time": "Nastavi začetni čas",
+        "set_end_time": "Nastavi končni čas",
+        "cancel": "Prekliči",
+        "set_time": "Nastavi čas",
+        "select_weekday": "Izberite vsaj en dan",
+        "rejected": "Toyota je zavrnila posodobitev",
+        "select_sensor": "Izberite senzor načrtov polnjenja",
+        "description": "Uredi vse načrte polnjenja vozila Toyota",
+        "syncing": "Sinhronizacija načrtov z vozilom…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Ogrevanje volana"
       }
     }
-  },
-  "card": {
-    "title": "Načrti polnjenja",
-    "entity_not_found": "Entiteta ni bila najdena",
-    "max_schedules": "Dosežena je omejitev 5 načrtov",
-    "add_schedule": "Dodaj načrt",
-    "apply_changes": "Uporabi spremembe",
-    "applying": "Uporaba…",
-    "revert_changes": "Povrni spremembe",
-    "schedule": "Načrt",
-    "new_schedule": "Nov načrt",
-    "delete_schedule": "Izbriši načrt",
-    "enabled": "Omogočeno",
-    "start_time": "Začetni čas",
-    "end_time": "Končni čas",
-    "active_days": "Aktivni dnevi",
-    "set_start_time": "Nastavi začetni čas",
-    "set_end_time": "Nastavi končni čas",
-    "cancel": "Prekliči",
-    "set_time": "Nastavi čas",
-    "select_weekday": "Izberite vsaj en dan",
-    "rejected": "Toyota je zavrnila posodobitev",
-    "select_sensor": "Izberite senzor načrtov polnjenja",
-    "description": "Uredi vse načrte polnjenja vozila Toyota",
-    "syncing": "Sinhronizacija načrtov z vozilom…"
   }
 }

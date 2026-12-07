@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Harmonogramy ładowania",
+        "entity_not_found": "Nie znaleziono encji",
+        "max_schedules": "Osiągnięto limit 5 harmonogramów",
+        "add_schedule": "Dodaj harmonogram",
+        "apply_changes": "Zastosuj zmiany",
+        "applying": "Zastosowywanie…",
+        "revert_changes": "Cofnij zmiany",
+        "schedule": "Harmonogram",
+        "new_schedule": "Nowy harmonogram",
+        "delete_schedule": "Usuń harmonogram",
+        "enabled": "Włączony",
+        "start_time": "Godzina rozpoczęcia",
+        "end_time": "Godzina zakończenia",
+        "active_days": "Aktywne dni",
+        "set_start_time": "Ustaw godzinę rozpoczęcia",
+        "set_end_time": "Ustaw godzinę zakończenia",
+        "cancel": "Anuluj",
+        "set_time": "Ustaw godzinę",
+        "select_weekday": "Wybierz co najmniej jeden dzień",
+        "rejected": "Toyota odrzuciła aktualizację",
+        "select_sensor": "Wybierz sensor harmonogramów ładowania",
+        "description": "Edytuj wszystkie harmonogramy ładowania pojazdu Toyota",
+        "syncing": "Synchronizowanie harmonogramów z pojazdem…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Ogrzewanie kierownicy"
       }
     }
-  },
-  "card": {
-    "title": "Harmonogramy ładowania",
-    "entity_not_found": "Nie znaleziono encji",
-    "max_schedules": "Osiągnięto limit 5 harmonogramów",
-    "add_schedule": "Dodaj harmonogram",
-    "apply_changes": "Zastosuj zmiany",
-    "applying": "Zastosowywanie…",
-    "revert_changes": "Cofnij zmiany",
-    "schedule": "Harmonogram",
-    "new_schedule": "Nowy harmonogram",
-    "delete_schedule": "Usuń harmonogram",
-    "enabled": "Włączony",
-    "start_time": "Godzina rozpoczęcia",
-    "end_time": "Godzina zakończenia",
-    "active_days": "Aktywne dni",
-    "set_start_time": "Ustaw godzinę rozpoczęcia",
-    "set_end_time": "Ustaw godzinę zakończenia",
-    "cancel": "Anuluj",
-    "set_time": "Ustaw godzinę",
-    "select_weekday": "Wybierz co najmniej jeden dzień",
-    "rejected": "Toyota odrzuciła aktualizację",
-    "select_sensor": "Wybierz sensor harmonogramów ładowania",
-    "description": "Edytuj wszystkie harmonogramy ładowania pojazdu Toyota",
-    "syncing": "Synchronizowanie harmonogramów z pojazdem…"
   }
 }

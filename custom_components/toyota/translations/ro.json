@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Programe de încărcare",
+        "entity_not_found": "Entitate negăsită",
+        "max_schedules": "S-a atins limita de 5 programe",
+        "add_schedule": "Adaugă program",
+        "apply_changes": "Aplică modificările",
+        "applying": "Se aplică…",
+        "revert_changes": "Revino la valorile anterioare",
+        "schedule": "Program",
+        "new_schedule": "Program nou",
+        "delete_schedule": "Șterge programul",
+        "enabled": "Activat",
+        "start_time": "Oră de început",
+        "end_time": "Oră de sfârșit",
+        "active_days": "Zile active",
+        "set_start_time": "Setează ora de început",
+        "set_end_time": "Setează ora de sfârșit",
+        "cancel": "Anulează",
+        "set_time": "Setează ora",
+        "select_weekday": "Selectează cel puțin o zi",
+        "rejected": "Toyota a respins actualizarea",
+        "select_sensor": "Selectează senzorul programelor de încărcare",
+        "description": "Editează toate programele de încărcare ale unui vehicul Toyota",
+        "syncing": "Se sincronizează programele cu vehiculul…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Încălzire volan"
       }
     }
-  },
-  "card": {
-    "title": "Programe de încărcare",
-    "entity_not_found": "Entitate negăsită",
-    "max_schedules": "S-a atins limita de 5 programe",
-    "add_schedule": "Adaugă program",
-    "apply_changes": "Aplică modificările",
-    "applying": "Se aplică…",
-    "revert_changes": "Revino la valorile anterioare",
-    "schedule": "Program",
-    "new_schedule": "Program nou",
-    "delete_schedule": "Șterge programul",
-    "enabled": "Activat",
-    "start_time": "Oră de început",
-    "end_time": "Oră de sfârșit",
-    "active_days": "Zile active",
-    "set_start_time": "Setează ora de început",
-    "set_end_time": "Setează ora de sfârșit",
-    "cancel": "Anulează",
-    "set_time": "Setează ora",
-    "select_weekday": "Selectează cel puțin o zi",
-    "rejected": "Toyota a respins actualizarea",
-    "select_sensor": "Selectează senzorul programelor de încărcare",
-    "description": "Editează toate programele de încărcare ale unui vehicul Toyota",
-    "syncing": "Se sincronizează programele cu vehiculul…"
   }
 }

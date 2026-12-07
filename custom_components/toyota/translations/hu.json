@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Töltési ütemezések",
+        "entity_not_found": "Az entitás nem található",
+        "max_schedules": "Elérte az 5 ütemezéses korlátot",
+        "add_schedule": "Ütemezés hozzáadása",
+        "apply_changes": "Módosítások alkalmazása",
+        "applying": "Alkalmazás…",
+        "revert_changes": "Módosítások visszavonása",
+        "schedule": "Ütemezés",
+        "new_schedule": "Új ütemezés",
+        "delete_schedule": "Ütemezés törlése",
+        "enabled": "Engedélyezve",
+        "start_time": "Kezdési idő",
+        "end_time": "Befejezési idő",
+        "active_days": "Aktív napok",
+        "set_start_time": "Kezdési idő beállítása",
+        "set_end_time": "Befejezési idő beállítása",
+        "cancel": "Mégse",
+        "set_time": "Idő beállítása",
+        "select_weekday": "Válasszon legalább egy napot",
+        "rejected": "A Toyota elutasította a frissítést",
+        "select_sensor": "Válasszon töltési ütemezés érzékelőt",
+        "description": "Toyota jármű összes töltési ütemezésének szerkesztése",
+        "syncing": "Ütemezések szinkronizálása a járművel…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Kormánykerék fűtés"
       }
     }
-  },
-  "card": {
-    "title": "Töltési ütemezések",
-    "entity_not_found": "Az entitás nem található",
-    "max_schedules": "Elérte az 5 ütemezéses korlátot",
-    "add_schedule": "Ütemezés hozzáadása",
-    "apply_changes": "Módosítások alkalmazása",
-    "applying": "Alkalmazás…",
-    "revert_changes": "Módosítások visszavonása",
-    "schedule": "Ütemezés",
-    "new_schedule": "Új ütemezés",
-    "delete_schedule": "Ütemezés törlése",
-    "enabled": "Engedélyezve",
-    "start_time": "Kezdési idő",
-    "end_time": "Befejezési idő",
-    "active_days": "Aktív napok",
-    "set_start_time": "Kezdési idő beállítása",
-    "set_end_time": "Befejezési idő beállítása",
-    "cancel": "Mégse",
-    "set_time": "Idő beállítása",
-    "select_weekday": "Válasszon legalább egy napot",
-    "rejected": "A Toyota elutasította a frissítést",
-    "select_sensor": "Válasszon töltési ütemezés érzékelőt",
-    "description": "Toyota jármű összes töltési ütemezésének szerkesztése",
-    "syncing": "Ütemezések szinkronizálása a járművel…"
   }
 }

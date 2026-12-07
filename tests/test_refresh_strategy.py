@@ -439,3 +439,51 @@ def test_rejection_counter_untouched_by_transient_path():
     assert on_post_layer1_result(state, opts, transient=False) is False
     assert on_post_layer1_result(state, opts, transient=False) is True
     assert state.consecutive_post_rejections == 2
+
+
+def test_soft_disabled_keeps_trigger_label_but_never_posts():
+    """A service call on a soft-disabled VIN falls back to GET and keeps the label."""
+    s = _snap(
+        user_service_call_pending=True,
+        state=VinState(
+            soft_disabled=True,
+            last_status_occurrence_date=NOW,
+            last_status_fetch_at=NOW,
+        ),
+    )
+    d = decide(s)
+    assert d.action is RefreshAction.SERVE_FROM_CACHE
+    assert d.trigger is RefreshTrigger.SERVICE_CALL
+    assert d.refresh_state is RefreshState.SOFT_DISABLED_UNREACHABLE
+
+
+def test_just_stopped_with_fresh_cache_still_gets_status():
+    """A stop always refreshes /status once, even when the cache is fresh."""
+    s = _snap(
+        current_odometer_km=1000.0,
+        options=StrategyOptions(idle_wake_hours=0),
+        state=VinState(
+            last_odometer_km=1000.0,
+            was_moving_last_cycle=True,
+            last_status_occurrence_date=NOW,
+            last_status_fetch_at=NOW,
+            soft_disabled=True,
+        ),
+    )
+    d = decide(s)
+    assert d.action is RefreshAction.GET_ONLY
+    assert d.trigger is RefreshTrigger.JUST_STOPPED
+
+
+def test_fresh_cache_without_trigger_is_served_from_cache():
+    s = _snap(
+        options=StrategyOptions(idle_wake_hours=0),
+        state=VinState(
+            last_odometer_km=1000.0,
+            last_status_occurrence_date=NOW,
+            last_status_fetch_at=NOW,
+        ),
+    )
+    d = decide(s)
+    assert d.action is RefreshAction.SERVE_FROM_CACHE
+    assert d.trigger is RefreshTrigger.NONE

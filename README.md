@@ -146,15 +146,17 @@ desired body (matching the MyToyota app's own behavior).
 
 ### Select(s)
 
-| <div style="width:250px">Name</div>                 | Description                                                  |
-| --------------------------------------------------- | ------------------------------------------------------------ |
-| `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high`. |
-| `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                           |
-| `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                          |
-| `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                       |
+| <div style="width:250px">Name</div>                 | Description                                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high` / `ventilation`. |
+| `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                                           |
+| `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                                          |
+| `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                                       |
 
 Only the seats your vehicle actually reports get an entity - a car without
-rear seat heaters won't show those two. Picking a level (re)starts remote
+rear seat heaters won't show those two. Seats (and the steering heater) that
+the vehicle's capabilities flag as not remotely controllable are skipped too,
+even if the climate settings echo them as `off`. Picking a level (re)starts remote
 climate control, since Toyota's API has no way to change it independently.
 See the [climate quota warning](#climate) above - prefer
 `toyota.start_climate` when setting multiple seat heaters (and/or the
@@ -162,52 +164,48 @@ steering heater, defrost, temperature) at once.
 
 ### Switch(es)
 
-| <div style="width:250px">Name</div>            | Description                                                                                                            |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `switch.<you_car_alias>_steering_wheel_heater` | On/off control for the steering-wheel heater. Only created if your vehicle reports it.                                 |
-| `switch.<you_car_alias>_hazard_lights`         | Remote on/off control for the hazard lights (flashers). Only created for vehicles that report hazard-light capability. |
+| <div style="width:250px">Name</div>            | Description                                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `switch.<you_car_alias>_steering_wheel_heater` | On/off control for the steering-wheel heater. Only created if your vehicle reports it. |
 
 Same caveat as the seat-heater selects: toggling the steering-wheel heater
 (re)starts remote climate control. See the
 [climate quota warning](#climate) above.
 
-The hazard-lights switch has no telemetry to confirm the vehicle's actual
-state - Toyota's remote API doesn't report it - so it always shows
-`assumed_state` and simply reflects the last command sent, resetting to
-"off" whenever Home Assistant restarts or the entity is reloaded.
-
 ### Sensor(s)
 
-| <div style="width:250px">Name</div>                  | Description                                                                                                                                   |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sensor.<you_car_alias>_vin`                         | Static data about your car.                                                                                                                   |
-| `sensor.<you_car_alias>_odometer`                    | Odometer information.                                                                                                                         |
-| `sensor.<you_car_alias>_fuel_level`                  | Fuel level information.                                                                                                                       |
-| `sensor.<you_car_alias>_fuel_range`                  | Fuel range information.                                                                                                                       |
-| `sensor.<you_car_alias>_battery_level`               | Battery level information.                                                                                                                    |
-| `sensor.<you_car_alias>_phev_usable_battery_level`   | Usable-for-EV-driving battery level (plug-in hybrids only); separate from `battery_level`, which may report a higher, non-usable value.       |
-| `sensor.<you_car_alias>_battery_range`               | Battery range information.                                                                                                                    |
-| `sensor.<you_car_alias>_battery_range_ac`            | Battery range information when AC is on.                                                                                                      |
-| `sensor.<you_car_alias>_total_range`                 | Information about combined fuel and battery range.                                                                                            |
-| `sensor.<you_car_alias>_charging_status`             | Charging status\*                                                                                                                             |
-| `sensor.<you_car_alias>_remaining_charge_time`       | Remaining minutes until charging is complete.                                                                                                 |
-| `sensor.<you_car_alias>_current_day_stats`           | Statistics for current day.                                                                                                                   |
-| `sensor.<you_car_alias>_current_week_stats`          | Statistics for current week.                                                                                                                  |
-| `sensor.<you_car_alias>_current_month_stats`         | Statistics for current month.                                                                                                                 |
-| `sensor.<you_car_alias>_current_year_stats`          | Statistics for current year.                                                                                                                  |
-| `sensor.<you_car_alias>_last_service`                | Date of the vehicle's last service; attributes include full service history detail (operations, notes, dealer).                               |
-| `sensor.<you_car_alias>_notifications`               | Number of Toyota app notifications; attributes include the most recent ones (masked VIN).                                                     |
-| `sensor.<you_car_alias>_recent_trips`                | Rolling cache of the most recent trips (see [Recent trips](#configuration) option); attributes include per-trip data with optional route.     |
-| `sensor.<you_car_alias>_last_trip_score`             | Overall driving score of the most recently cached trip.                                                                                       |
-| `sensor.<you_car_alias>_cabin_temperature`           | Current cabin temperature, from climate status.                                                                                               |
-| `sensor.<you_car_alias>_warning_lights`              | Number of active dashboard warning lights, with detail attributes.                                                                            |
-| `sensor.<you_car_alias>_last_service_detail`         | Date of the most recent service record; attributes include the full service history list.                                                     |
-| `sensor.<you_car_alias>_average_speed_week`          | Average speed from the current week's trip summary.                                                                                           |
-| `sensor.<you_car_alias>_last_successful_fetch`       | Diagnostic: timestamp of the last successful refresh.                                                                                         |
-| `sensor.<you_car_alias>_last_refresh_error`          | Diagnostic: timestamp of the last error refreshing data from Toyota (HTTP/network - not a vehicle fault).                                     |
-| `sensor.<you_car_alias>_last_refresh_error_code`     | Diagnostic: HTTP status or exception class of the last refresh error; reads `none` while no error has occurred yet.                           |
-| `sensor.<you_car_alias>_status_last_reported_by_car` | Diagnostic: `occurrence_date` of the most recent `/v1/global/remote/status` payload (i.e. when the car last transmitted its lock/door state). |
-| `sensor.<you_car_alias>_status_refresh_state`        | Diagnostic: smart-refresh state (`active` / `soft_disabled_unreachable` / `hard_disabled_auto` / `hard_disabled_user`).                       |
+| <div style="width:250px">Name</div>                    | Description                                                                                                                                   |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sensor.<you_car_alias>_vin`                           | Static data about your car.                                                                                                                   |
+| `sensor.<you_car_alias>_odometer`                      | Odometer information.                                                                                                                         |
+| `sensor.<you_car_alias>_fuel_level`                    | Fuel level information.                                                                                                                       |
+| `sensor.<you_car_alias>_fuel_range`                    | Fuel range information.                                                                                                                       |
+| `sensor.<you_car_alias>_battery_level`                 | Battery level information.                                                                                                                    |
+| `sensor.<you_car_alias>_phev_usable_battery_level`     | Usable-for-EV-driving battery level (plug-in hybrids only); separate from `battery_level`, which may report a higher, non-usable value.       |
+| `sensor.<you_car_alias>_battery_range`                 | Battery range information.                                                                                                                    |
+| `sensor.<you_car_alias>_battery_range_ac`              | Battery range information when AC is on.                                                                                                      |
+| `sensor.<you_car_alias>_total_range`                   | Information about combined fuel and battery range.                                                                                            |
+| `sensor.<you_car_alias>_charging_status`               | Charging status\*                                                                                                                             |
+| `sensor.<you_car_alias>_charging_schedules`            | Number of reported recurring charging schedules, with details and IDs in its attributes. See [Charging schedules](#charging-schedules).       |
+| `sensor.<you_car_alias>_next_scheduled_charging_start` | Next enabled recurring charging start; see [Charging schedules](#charging-schedules) for time-zone requirements.                              |
+| `sensor.<you_car_alias>_remaining_charge_time`         | Remaining minutes until charging is complete.                                                                                                 |
+| `sensor.<you_car_alias>_current_day_stats`             | Statistics for current day.                                                                                                                   |
+| `sensor.<you_car_alias>_current_week_stats`            | Statistics for current week.                                                                                                                  |
+| `sensor.<you_car_alias>_current_month_stats`           | Statistics for current month.                                                                                                                 |
+| `sensor.<you_car_alias>_current_year_stats`            | Statistics for current year.                                                                                                                  |
+| `sensor.<you_car_alias>_last_service`                  | Date of the vehicle's last service; attributes include full service history detail (operations, notes, dealer).                               |
+| `sensor.<you_car_alias>_notifications`                 | Number of Toyota app notifications; attributes include the most recent ones (masked VIN).                                                     |
+| `sensor.<you_car_alias>_recent_trips`                  | Rolling cache of the most recent trips (see [Recent trips](#configuration) option); attributes include per-trip data with optional route.     |
+| `sensor.<you_car_alias>_last_trip_score`               | Overall driving score of the most recently cached trip.                                                                                       |
+| `sensor.<you_car_alias>_cabin_temperature`             | Current cabin temperature, from climate status.                                                                                               |
+| `sensor.<you_car_alias>_warning_lights`                | Number of active dashboard warning lights, with detail attributes.                                                                            |
+| `sensor.<you_car_alias>_last_service_detail`           | Date of the most recent service record; attributes include the full service history list.                                                     |
+| `sensor.<you_car_alias>_average_speed_week`            | Average speed from the current week's trip summary.                                                                                           |
+| `sensor.<you_car_alias>_last_successful_fetch`         | Diagnostic: timestamp of the last successful refresh.                                                                                         |
+| `sensor.<you_car_alias>_last_refresh_error`            | Diagnostic: timestamp of the last error refreshing data from Toyota (HTTP/network - not a vehicle fault).                                     |
+| `sensor.<you_car_alias>_last_refresh_error_code`       | Diagnostic: HTTP status or exception class of the last refresh error; reads `none` while no error has occurred yet.                           |
+| `sensor.<you_car_alias>_status_last_reported_by_car`   | Diagnostic: `occurrence_date` of the most recent `/v1/global/remote/status` payload (i.e. when the car last transmitted its lock/door state). |
+| `sensor.<you_car_alias>_status_refresh_state`          | Diagnostic: smart-refresh state (`active` / `soft_disabled_unreachable` / `hard_disabled_auto` / `hard_disabled_user`).                       |
 
 \* _Possible charging states_: `Charge complete` | `Charging` | `Not connected` | `Plugged in`
 
@@ -217,12 +215,14 @@ status support).
 
 ### Button(s)
 
-| <div style="width:250px">Name</div>                       | Description                                                                                            |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `button.<you_car_alias>_refresh_vehicle_status`           | One-tap wake. Wraps `toyota.refresh_vehicle_status` for the corresponding vehicle.                     |
-| `button.<you_car_alias>_refresh_recent_trips`             | Wraps `toyota.refresh_recent_trips` (fetches `max_recent_trips`, or 5 if disabled/unset).              |
-| `button.<you_car_alias>_refresh_electric_realtime_status` | Wraps `toyota.refresh_electric_realtime_status`. Only created for EV/PHEV vehicles.                    |
-| `button.<you_car_alias>_sound_buzzer`                     | Sends the remote buzzer/horn-warning command. Only created for vehicles that report buzzer capability. |
+| <div style="width:250px">Name</div>                       | Description                                                                                                                                                                                                           |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button.<you_car_alias>_refresh_vehicle_status`           | One-tap wake. Wraps `toyota.refresh_vehicle_status` for the corresponding vehicle.                                                                                                                                    |
+| `button.<you_car_alias>_refresh_recent_trips`             | Wraps `toyota.refresh_recent_trips` (fetches `max_recent_trips`, or 5 if disabled/unset).                                                                                                                             |
+| `button.<you_car_alias>_refresh_electric_realtime_status` | Wraps `toyota.refresh_electric_realtime_status`. Only created for EV/PHEV vehicles.                                                                                                                                   |
+| `button.<you_car_alias>_charge_now`                       | Sends the remote charge-now command. Only created when the vehicle explicitly reports the `next_charge` or `charge_management` capability.                                                                            |
+| `button.<you_car_alias>_sound_buzzer`                     | Sends the remote buzzer/horn-warning command. Only created for vehicles that report buzzer capability.                                                                                                                |
+| `button.<you_car_alias>_hazard_lights`                    | Sends the remote hazard-light (flasher) command. The lights switch off again on their own. Only created for vehicles that report hazard-light capability. Replaces the former `switch.<you_car_alias>_hazard_lights`. |
 
 ### Service(s)
 
@@ -231,6 +231,10 @@ status support).
 | `toyota.refresh_vehicle_status`           | Wakes the vehicle's cellular modem and fetches a fresh door / lock / window / hood payload. Targets one or more `device_id`.                                           |
 | `toyota.refresh_recent_trips`             | Fetches the most recent trips (with route data) and replaces the `recent_trips` sensor's cache.                                                                        |
 | `toyota.refresh_electric_realtime_status` | Wakes the vehicle to force a fresh read of the EV realtime status (battery level, charging state, range).                                                              |
+| `toyota.set_charging_time`                | Sets a one-day charging time without modifying recurring schedules. See [Charging schedules](#charging-schedules).                                                     |
+| `toyota.create_charging_schedule`         | Creates one recurring vehicle charging schedule. See [Charging schedules](#charging-schedules).                                                                        |
+| `toyota.update_charging_schedule`         | Replaces one recurring vehicle charging schedule by ID. See [Charging schedules](#charging-schedules).                                                                 |
+| `toyota.delete_charging_schedule`         | Deletes one recurring vehicle charging schedule by ID. See [Charging schedules](#charging-schedules).                                                                  |
 | `toyota.start_climate`                    | Sends temperature, defrost, steering-wheel heater and/or seat-heater levels as **one** consolidated climate-control start - see the [climate quota warning](#climate). |
 | `toyota.get_trip_route`                   | Read-only: returns the cached GPS route polyline for a single cached trip, by trip id.                                                                                 |
 
@@ -258,6 +262,28 @@ Use sparingly: `refresh_vehicle_status` and `refresh_electric_realtime_status`
 each use a small amount of cellular airtime and 12 V battery. For routine
 polling, the integration's smart strategy already picks the right moments
 (see below).
+
+### Charging schedules
+
+The charging schedules sensor reports the number of recurring schedules and
+includes their IDs and settings as attributes. The next scheduled charging
+start sensor shows the next enabled start, or unknown if no upcoming start is
+available. It calculates the timestamp using Home Assistant's
+configured time zone, which must match the vehicle's schedule time zone.
+
+The `toyota.set_charging_time` action sets a one-day charging time without
+changing recurring schedules. Use the `toyota.create_charging_schedule`,
+`toyota.update_charging_schedule` and `toyota.delete_charging_schedule` actions
+to manage recurring schedules.
+
+For recurring schedule actions, select one vehicle per action. Create and
+update require `enabled`, `charge_type`, `days` (a non-empty list of `mon`
+through `sun`) and `start_time`; `startEnd` also requires `end_time`, while
+`startOnly` must omit it. Update replaces the complete schedule; update and
+delete require the `schedule_id` shown in the charging schedules sensor.
+Times use the vehicle's local schedule time. Toyota's acknowledgement does
+not confirm the vehicle applied the change: check the sensor or MyToyota app
+before retrying, especially after a timeout.
 
 ### Smart status refresh
 

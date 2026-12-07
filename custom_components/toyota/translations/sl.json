@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Urniki polnjenja"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Naslednji načrtovani začetek polnjenja"
+      },
       "remaining_charge_time": {
         "name": "Preostali čas polnjenja"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Sproži zvočni signal"
+      },
+      "charge_now": {
+        "name": "Polni zdaj"
+      },
+      "hazard_lights": {
+        "name": "Alarmne luči"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Ogrevanje volana"
-      },
-      "hazard_lights": {
-        "name": "Alarmne luči"
       }
     }
   }

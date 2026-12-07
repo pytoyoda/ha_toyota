@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Programe de încărcare"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Următorul început programat al încărcării"
+      },
       "remaining_charge_time": {
         "name": "Timp rămas de încărcare"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Activează semnalul sonor"
+      },
+      "charge_now": {
+        "name": "Încarcă acum"
+      },
+      "hazard_lights": {
+        "name": "Lumini de avarie"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Încălzire volan"
-      },
-      "hazard_lights": {
-        "name": "Lumini de avarie"
       }
     }
   }

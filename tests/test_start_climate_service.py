@@ -26,7 +26,8 @@ from pytoyoda.models.endpoints.climate import (
     RemoteClimateControlResponseModel,
 )
 
-from custom_components.toyota import _find_vehicle_by_vin, _onoff_field
+from custom_components.toyota.service_helpers import _find_vehicle_by_vin
+from custom_components.toyota.services import _onoff_field
 from custom_components.toyota.climate import async_apply_climate_settings
 
 

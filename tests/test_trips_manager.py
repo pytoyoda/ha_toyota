@@ -566,3 +566,45 @@ async def test_piggyback_uuid_id_compares_as_string(hass):
     # UUID stringified == cache id string → match → no fetch.
     v.get_recent_trips.assert_not_called()
     assert mgr._followup_pending.get("VIN1") is True
+
+
+@pytest.mark.asyncio
+async def test_vehicle_without_vin_is_noop(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    await mgr.async_setup()
+    v = _make_vehicle([_trip_dict("new")])
+    await mgr.async_maybe_refresh(v, None, _make_decision(RefreshTrigger.JUST_STOPPED))
+    v.get_recent_trips.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_followup_without_new_trip_keeps_pending_flag(hass):
+    """A followup that still finds nothing new must stay armed for the next cycle."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("cached")])
+    mgr._followup_pending["VIN1"] = True
+    # trip_history reports a newer id, but the delta fetch only returns the cached trip.
+    v = _make_vehicle(
+        [_trip_dict("cached")],
+        trip_history=[_wrap_as_trip(_trip_dict("not-yet-listed"))],
+    )
+    await mgr.async_maybe_refresh(
+        v, "VIN1", _make_decision(RefreshTrigger.JUST_STOPPED_FOLLOWUP)
+    )
+    assert [t["id"] for t in mgr.cache.get("VIN1")] == ["cached"]
+    assert mgr._followup_pending.get("VIN1") is True
+
+
+@pytest.mark.asyncio
+async def test_just_stopped_with_new_trip_clears_pending_flag(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("cached")])
+    mgr._followup_pending["VIN1"] = True
+    v = _make_vehicle([_trip_dict("brand-new"), _trip_dict("cached")])
+    await mgr.async_maybe_refresh(
+        v, "VIN1", _make_decision(RefreshTrigger.JUST_STOPPED)
+    )
+    assert mgr.cache.get("VIN1")[0]["id"] == "brand-new"
+    assert mgr._followup_pending.get("VIN1") is False

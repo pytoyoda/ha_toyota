@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Laadschema's"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Volgende geplande laadstart"
+      },
       "remaining_charge_time": {
         "name": "Resterende laadtijd"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Zoemer activeren"
+      },
+      "charge_now": {
+        "name": "Nu opladen"
+      },
+      "hazard_lights": {
+        "name": "Alarmlichten"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Stuurwielverwarming"
-      },
-      "hazard_lights": {
-        "name": "Alarmlichten"
       }
     }
   }

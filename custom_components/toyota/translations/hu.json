@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Töltési ütemezések"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Következő ütemezett töltés kezdete"
+      },
       "remaining_charge_time": {
         "name": "Hátralévő töltési idő"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Hangjelzés indítása"
+      },
+      "charge_now": {
+        "name": "Töltés most"
+      },
+      "hazard_lights": {
+        "name": "Vészvillogó"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Kormánykerék fűtés"
-      },
-      "hazard_lights": {
-        "name": "Vészvillogó"
       }
     }
   }

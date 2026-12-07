@@ -1,4 +1,4 @@
-"""Tests for the remote hazard-lights switch and buzzer button (#428)."""
+"""Tests for the remote hazard-lights and buzzer buttons."""
 
 from __future__ import annotations
 
@@ -8,26 +8,21 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from pytoyoda.models.endpoints.command import CommandType
 from pytoyoda.models.endpoints.common import StatusModel
 
 from custom_components.toyota.button import (
     BUZZER_BUTTON_DESCRIPTION,
+    HAZARD_LIGHTS_BUTTON_DESCRIPTION,
     ToyotaBuzzerButton,
+    ToyotaHazardLightsButton,
+    _hazard_capable,
 )
 from custom_components.toyota.button import (
     async_setup_entry as button_async_setup_entry,
 )
 from custom_components.toyota.const import DOMAIN
-from custom_components.toyota.switch import (
-    HAZARD_LIGHTS_DESCRIPTION,
-    ToyotaHazardLightsSwitch,
-    _hazard_capable,
-)
-from custom_components.toyota.switch import (
-    async_setup_entry as switch_async_setup_entry,
-)
 
 
 class _Vehicle:
@@ -73,7 +68,7 @@ def _coordinator(
     return entry, coordinator
 
 
-# --- switch.py (hazard lights) -----------------------------------------------
+# --- button.py (hazard lights) ------------------------------------------------
 
 
 @pytest.mark.parametrize("flag", ["extended_hazard", "remote_hazard"])
@@ -83,97 +78,73 @@ def test_explicit_capability_flag_makes_vehicle_hazard_capable(flag: str) -> Non
 
 
 def test_missing_capability_flags_are_not_hazard_capable() -> None:
-    """A vehicle reporting neither flag must not get the switch."""
+    """A vehicle reporting neither flag must not get the button."""
     assert _hazard_capable(_Vehicle()) is False
 
 
 @pytest.mark.asyncio
-async def test_switch_setup_only_adds_capable_vehicles(hass) -> None:
-    """Only vehicles reporting hazard capability get the switch."""
+async def test_button_setup_only_adds_hazard_button_for_capable_vehicles(
+    hass,
+) -> None:
+    """Only vehicles reporting hazard capability get the hazard button."""
     entry, _coord = _coordinator(
         hass,
         [_Vehicle(capabilities={"extended_hazard": True}), _Vehicle()],
     )
     entities: list = []
 
-    await switch_async_setup_entry(hass, entry, entities.extend)
+    await button_async_setup_entry(hass, entry, entities.extend)
 
-    hazard_switches = [e for e in entities if isinstance(e, ToyotaHazardLightsSwitch)]
-    assert len(hazard_switches) == 1
-    assert hazard_switches[0].entity_description == HAZARD_LIGHTS_DESCRIPTION
+    hazard_buttons = [e for e in entities if isinstance(e, ToyotaHazardLightsButton)]
+    assert len(hazard_buttons) == 1
+    assert hazard_buttons[0].entity_description == HAZARD_LIGHTS_BUTTON_DESCRIPTION
 
 
-def _switch_entity(hass, vehicle: _Vehicle) -> ToyotaHazardLightsSwitch:
+def _hazard_button(hass, vehicle: _Vehicle) -> ToyotaHazardLightsButton:
     _entry, coordinator = _coordinator(hass, [vehicle])
-    entity = ToyotaHazardLightsSwitch(
+    button = ToyotaHazardLightsButton(
         coordinator=coordinator,
         entry_id="entry-id",
         vehicle_index=0,
-        description=HAZARD_LIGHTS_DESCRIPTION,
+        description=HAZARD_LIGHTS_BUTTON_DESCRIPTION,
     )
-    entity.hass = hass
-    entity.async_write_ha_state = Mock()
-    return entity
-
-
-def test_hazard_switch_starts_off_and_is_assumed_state(hass) -> None:
-    """With no telemetry available, the switch must start off and assumed."""
-    entity = _switch_entity(hass, _Vehicle(capabilities={"extended_hazard": True}))
-    assert entity.is_on is False
-    assert entity.assumed_state is True
+    button.hass = hass
+    return button
 
 
 @pytest.mark.asyncio
-async def test_hazard_switch_turn_on_sends_hazard_on_command(hass) -> None:
-    """Turning on must send CommandType.HAZARD_ON and flip is_on."""
+async def test_hazard_button_press_sends_hazard_on_command(hass) -> None:
+    """Pressing must send CommandType.HAZARD_ON and nothing else."""
     vehicle = _Vehicle(capabilities={"extended_hazard": True})
-    entity = _switch_entity(hass, vehicle)
+    button = _hazard_button(hass, vehicle)
 
-    await entity.async_turn_on()
+    await button.async_press()
 
     vehicle.post_command.assert_awaited_once_with(CommandType.HAZARD_ON)
-    assert entity.is_on is True
 
 
 @pytest.mark.asyncio
-async def test_hazard_switch_turn_off_sends_hazard_off_command(hass) -> None:
-    """Turning off must send CommandType.HAZARD_OFF and flip is_on."""
-    vehicle = _Vehicle(capabilities={"extended_hazard": True})
-    entity = _switch_entity(hass, vehicle)
-
-    await entity.async_turn_on()
-    await entity.async_turn_off()
-
-    vehicle.post_command.assert_awaited_with(CommandType.HAZARD_OFF)
-    assert entity.is_on is False
-
-
-@pytest.mark.asyncio
-async def test_hazard_switch_rejection_raises_and_does_not_flip_state(hass) -> None:
-    """A rejected command must raise and leave the switch showing off."""
+async def test_hazard_button_rejection_raises_home_assistant_error(hass) -> None:
+    """A rejected command must surface as a HomeAssistantError."""
     rejected = StatusModel.model_validate({"status": "failed"})
     vehicle = _Vehicle(
         capabilities={"extended_hazard": True}, command_response=rejected
     )
-    entity = _switch_entity(hass, vehicle)
+    button = _hazard_button(hass, vehicle)
 
     with pytest.raises(HomeAssistantError):
-        await entity.async_turn_on()
-
-    assert entity.is_on is False
+        await button.async_press()
 
 
 @pytest.mark.asyncio
-async def test_hazard_switch_transport_error_raises_home_assistant_error(hass) -> None:
+async def test_hazard_button_transport_error_raises_home_assistant_error(hass) -> None:
     """An exception from post_command must surface as a HomeAssistantError."""
     vehicle = _Vehicle(capabilities={"extended_hazard": True})
     vehicle.post_command = AsyncMock(side_effect=RuntimeError("boom"))
-    entity = _switch_entity(hass, vehicle)
+    button = _hazard_button(hass, vehicle)
 
     with pytest.raises(HomeAssistantError):
-        await entity.async_turn_on()
-
-    assert entity.is_on is False
+        await button.async_press()
 
 
 # --- button.py (buzzer) -------------------------------------------------------

@@ -311,5 +311,30 @@
         "name": "Rooli soojendus"
       }
     }
+  },
+  "card": {
+    "title": "Laadimisgraafikud",
+    "entity_not_found": "Olemit ei leitud",
+    "max_schedules": "Jõutud 5 graafiku piirini",
+    "add_schedule": "Lisa graafik",
+    "apply_changes": "Rakenda muudatused",
+    "applying": "Rakendamine…",
+    "revert_changes": "Taasta muudatused",
+    "schedule": "Graafik",
+    "new_schedule": "Uus graafik",
+    "delete_schedule": "Kustuta graafik",
+    "enabled": "Lubatud",
+    "start_time": "Algusaeg",
+    "end_time": "Lõpuaeg",
+    "active_days": "Aktiivsed päevad",
+    "set_start_time": "Määra algusaeg",
+    "set_end_time": "Määra lõpuaeg",
+    "cancel": "Tühista",
+    "set_time": "Määra aeg",
+    "select_weekday": "Vali vähemalt üks päev",
+    "rejected": "Toyota lükkas uuenduse tagasi",
+    "select_sensor": "Vali laadimisgraafikute andur",
+    "description": "Muuda Toyota sõiduki kõiki laadimisgraafikuid",
+    "syncing": "Graafikute sünkroonimine sõidukiga…"
   }
 }

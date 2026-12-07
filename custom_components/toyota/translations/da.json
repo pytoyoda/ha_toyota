@@ -311,5 +311,30 @@
         "name": "Rat opvarmning"
       }
     }
+  },
+  "card": {
+    "title": "Opladningsplaner",
+    "entity_not_found": "Enhed ikke fundet",
+    "max_schedules": "Maksimalt 5 planer nået",
+    "add_schedule": "Tilføj plan",
+    "apply_changes": "Anvend ændringer",
+    "applying": "Anvender…",
+    "revert_changes": "Fortryd ændringer",
+    "schedule": "Plan",
+    "new_schedule": "Ny plan",
+    "delete_schedule": "Slet plan",
+    "enabled": "Aktiveret",
+    "start_time": "Starttid",
+    "end_time": "Sluttid",
+    "active_days": "Aktive dage",
+    "set_start_time": "Angiv starttid",
+    "set_end_time": "Angiv sluttid",
+    "cancel": "Annuller",
+    "set_time": "Angiv tid",
+    "select_weekday": "Vælg mindst én hverdag",
+    "rejected": "Toyota afviste opdateringen",
+    "select_sensor": "Vælg sensor for opladningsplaner",
+    "description": "Rediger alle opladningsplaner for et Toyota-køretøj",
+    "syncing": "Synkroniserer planer med køretøjet…"
   }
 }

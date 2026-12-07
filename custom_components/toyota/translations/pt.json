@@ -311,5 +311,30 @@
         "name": "Aquecimento do volante"
       }
     }
+  },
+  "card": {
+    "title": "Programas de carregamento",
+    "entity_not_found": "Entidade não encontrada",
+    "max_schedules": "Máximo de 5 programas atingido",
+    "add_schedule": "Adicionar programa",
+    "apply_changes": "Aplicar alterações",
+    "applying": "A aplicar…",
+    "revert_changes": "Reverter alterações",
+    "schedule": "Programa",
+    "new_schedule": "Novo programa",
+    "delete_schedule": "Eliminar programa",
+    "enabled": "Ativado",
+    "start_time": "Hora de início",
+    "end_time": "Hora de fim",
+    "active_days": "Dias ativos",
+    "set_start_time": "Definir hora de início",
+    "set_end_time": "Definir hora de fim",
+    "cancel": "Cancelar",
+    "set_time": "Definir hora",
+    "select_weekday": "Selecione pelo menos um dia",
+    "rejected": "A Toyota rejeitou a atualização",
+    "select_sensor": "Selecionar sensor de programas de carregamento",
+    "description": "Editar todos os programas de carregamento de um veículo Toyota",
+    "syncing": "A sincronizar programas com o veículo…"
   }
 }

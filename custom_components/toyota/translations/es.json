@@ -311,5 +311,30 @@
         "name": "Calefacción del volante"
       }
     }
+  },
+  "card": {
+    "title": "Programas de carga",
+    "entity_not_found": "Entidad no encontrada",
+    "max_schedules": "Se alcanzó el máximo de 5 programas",
+    "add_schedule": "Añadir programa",
+    "apply_changes": "Aplicar cambios",
+    "applying": "Aplicando…",
+    "revert_changes": "Revertir cambios",
+    "schedule": "Programa",
+    "new_schedule": "Nuevo programa",
+    "delete_schedule": "Eliminar programa",
+    "enabled": "Activado",
+    "start_time": "Hora de inicio",
+    "end_time": "Hora de fin",
+    "active_days": "Días activos",
+    "set_start_time": "Establecer hora de inicio",
+    "set_end_time": "Establecer hora de fin",
+    "cancel": "Cancelar",
+    "set_time": "Establecer hora",
+    "select_weekday": "Seleccione al menos un día",
+    "rejected": "Toyota rechazó la actualización",
+    "select_sensor": "Seleccionar sensor de programas de carga",
+    "description": "Editar todos los programas de carga de un vehículo Toyota",
+    "syncing": "Sincronizando programas con el vehículo…"
   }
 }

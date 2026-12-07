@@ -311,5 +311,30 @@
         "name": "Ohjauspyörän lämmitin"
       }
     }
+  },
+  "card": {
+    "title": "Latausaikataulut",
+    "entity_not_found": "Kohdetta ei löytynyt",
+    "max_schedules": "Enintään 5 aikataulua sallittu",
+    "add_schedule": "Lisää aikataulu",
+    "apply_changes": "Ota muutokset käyttöön",
+    "applying": "Otetaan käyttöön…",
+    "revert_changes": "Palauta muutokset",
+    "schedule": "Aikataulu",
+    "new_schedule": "Uusi aikataulu",
+    "delete_schedule": "Poista aikataulu",
+    "enabled": "Käytössä",
+    "start_time": "Alkamisaika",
+    "end_time": "Päättymisaika",
+    "active_days": "Aktiiviset päivät",
+    "set_start_time": "Aseta alkamisaika",
+    "set_end_time": "Aseta päättymisaika",
+    "cancel": "Peruuta",
+    "set_time": "Aseta aika",
+    "select_weekday": "Valitse vähintään yksi päivä",
+    "rejected": "Toyota hylkäsi päivityksen",
+    "select_sensor": "Valitse latausaikataulujen anturi",
+    "description": "Muokkaa Toyota-ajoneuvon kaikkia latausaikatauluja",
+    "syncing": "Synkronoidaan aikatauluja ajoneuvon kanssa…"
   }
 }

@@ -311,5 +311,30 @@
         "name": "Stūres sildītājs"
       }
     }
+  },
+  "card": {
+    "title": "Uzlādes grafiki",
+    "entity_not_found": "Vienība nav atrasta",
+    "max_schedules": "Sasniegts 5 grafiku limits",
+    "add_schedule": "Pievienot grafiku",
+    "apply_changes": "Lietot izmaiņas",
+    "applying": "Lieto…",
+    "revert_changes": "Atsaukt izmaiņas",
+    "schedule": "Grafiks",
+    "new_schedule": "Jauns grafiks",
+    "delete_schedule": "Dzēst grafiku",
+    "enabled": "Iespējots",
+    "start_time": "Sākuma laiks",
+    "end_time": "Beigu laiks",
+    "active_days": "Aktīvās dienas",
+    "set_start_time": "Iestatīt sākuma laiku",
+    "set_end_time": "Iestatīt beigu laiku",
+    "cancel": "Atcelt",
+    "set_time": "Iestatīt laiku",
+    "select_weekday": "Izvēlieties vismaz vienu dienu",
+    "rejected": "Toyota noraidīja atjauninājumu",
+    "select_sensor": "Izvēlieties uzlādes grafiku sensoru",
+    "description": "Rediģēt visus Toyota transportlīdzekļa uzlādes grafikus",
+    "syncing": "Grafiku sinhronizēšana ar transportlīdzekli…"
   }
 }

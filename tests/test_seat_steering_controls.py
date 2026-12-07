@@ -361,11 +361,19 @@ def test_select_current_option_reflects_the_read_value(hass) -> None:
     assert entity.current_option == "medium"
 
 
-def test_select_options_are_the_four_backend_levels(hass) -> None:
-    """The select must expose exactly the backend's four heater levels."""
+def test_select_options_are_the_backend_levels_and_ventilation(hass) -> None:
+    """The select must expose the heater levels plus ``ventilation``."""
     vehicle = _Vehicle(climate_settings=_climate_settings())
     entity = _select_entity(hass, vehicle, "driver_seat")
     assert entity.options == list(SEAT_HEATER_OPTIONS)
+    assert "ventilation" in entity.options
+
+
+def test_select_current_option_reflects_a_ventilation_read(hass) -> None:
+    """A seat the car reports as ventilated must not read as unknown."""
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="ventilation"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+    assert entity.current_option == "ventilation"
 
 
 @pytest.mark.asyncio
@@ -378,6 +386,18 @@ async def test_select_sends_heater_mode_for_a_non_off_level(hass) -> None:
 
     request = vehicle.set_climate.call_args.args[0]
     assert request.seat_options.driver_seat == "heater"
+
+
+@pytest.mark.asyncio
+async def test_select_sends_ventilation_mode_verbatim(hass) -> None:
+    """Selecting ``ventilation`` must go out as the ``ventilation`` mode."""
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="off"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+
+    await entity.async_select_option("ventilation")
+
+    request = vehicle.set_climate.call_args.args[0]
+    assert request.seat_options.driver_seat == "ventilation"
 
 
 @pytest.mark.asyncio

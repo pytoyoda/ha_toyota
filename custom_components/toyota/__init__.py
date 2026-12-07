@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpcore
 import httpx
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, add_extra_js_url
 from homeassistant.components.http.server import StaticPathConfig
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.exceptions import (
@@ -316,6 +316,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_register_schedule_card(hass: HomeAssistant) -> None:
     """Make the charging schedule Lovelace card available globally."""
     bucket = hass.data[DOMAIN]
+    if hass.http is None or DATA_EXTRA_MODULE_URL not in hass.data:
+        return
     if bucket.setdefault("_charging_schedule_card_registered", False):
         return
     await hass.http.async_register_static_paths(

@@ -146,12 +146,12 @@ desired body (matching the MyToyota app's own behavior).
 
 ### Select(s)
 
-| <div style="width:250px">Name</div>                 | Description                                                  |
-| --------------------------------------------------- | ------------------------------------------------------------ |
+| <div style="width:250px">Name</div>                 | Description                                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high` / `ventilation`. |
-| `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                           |
-| `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                          |
-| `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                       |
+| `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                                           |
+| `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                                          |
+| `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                                       |
 
 Only the seats your vehicle actually reports get an entity - a car without
 rear seat heaters won't show those two. Picking a level (re)starts remote

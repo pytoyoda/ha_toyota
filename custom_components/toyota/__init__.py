@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import logging
 import os
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpcore
 import httpx
@@ -64,8 +64,8 @@ from pytoyoda.exceptions import (  # noqa: E402
     ToyotaLoginError,
 )
 
-from .fleet_fetcher import (  # noqa: E402
-    FleetDataFetcher,
+from .fleet_fetcher import FleetDataFetcher  # noqa: E402
+from .fleet_types import (  # noqa: E402
     StatisticsData,  # noqa: F401
     VehicleData,
     _login_server_status,
@@ -111,14 +111,12 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_setup_entry(  # pylint: disable=too-many-statements # noqa: PLR0915
-    hass: HomeAssistant, entry: ConfigEntry
-) -> bool:
-    """Set up Toyota Connected Services from a config entry."""
-    if hass.data.get(DOMAIN) is None:
-        hass.data.setdefault(DOMAIN, {})
-        _LOGGER.info(STARTUP_MESSAGE)
+async def _async_login(hass: HomeAssistant, entry: ConfigEntry) -> MyT:
+    """Create the Toyota client for an entry and log in.
 
+    Raises ConfigEntryNotReady for outages and ConfigEntryAuthFailed for
+    rejected credentials.
+    """
     email = entry.data[CONF_EMAIL]
     password = entry.data[CONF_PASSWORD]
     metric_values = entry.data[CONF_METRIC_VALUES]
@@ -161,13 +159,11 @@ async def async_setup_entry(  # pylint: disable=too-many-statements # noqa: PLR0
     ) as ex:
         msg = f"Unable to connect to Toyota Connected Services: {ex}"
         raise ConfigEntryNotReady(msg) from ex
+    return client
 
-    polling_interval_minutes: int = entry.options.get(
-        CONF_POLLING_INTERVAL_MINUTES, DEFAULT_POLLING_INTERVAL_MINUTES
-    )
-    max_recent_trips: int = int(
-        entry.options.get(CONF_MAX_RECENT_TRIPS, DEFAULT_MAX_RECENT_TRIPS)
-    )
+
+def _get_diag_bucket(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    """Return the per-entry bucket that holds the per-VIN state."""
     # Persist per-VIN state in hass.data so it survives config entry reload
     # (options flow triggers a reload, which would otherwise recreate these as
     # empty and wipe both the retain cache and the diag sensor history). Scoped
@@ -210,12 +206,56 @@ async def async_setup_entry(  # pylint: disable=too-many-statements # noqa: PLR0
         "last_status_response_per_vin",
     ):
         diag_bucket.setdefault(new_key, {})
-    last_fetch_time_per_vin: dict[str, datetime] = diag_bucket[
-        "last_fetch_time_per_vin"
+    return diag_bucket
+
+
+def _attach_diag_state(
+    coordinator: DataUpdateCoordinator[list[VehicleData]],
+    diag_bucket: dict[str, Any],
+) -> None:
+    """Expose the per-VIN diagnostic dicts on the coordinator."""
+    # Attach the per-VIN diagnostic dicts to the coordinator so sensors can read
+    # them even when coordinator.data is stale after UpdateFailed. The dicts are
+    # updated in the refresh function's exception handlers BEFORE UpdateFailed
+    # fires, so they carry the freshest error/timestamp info irrespective of
+    # the retain_on_transient toggle. Diag sensors bind via
+    # getattr(coordinator, "_diag_last_fetch_per_vin" / "_diag_last_error_per_vin").
+    coordinator._diag_last_fetch_per_vin = diag_bucket["last_fetch_time_per_vin"]  # noqa: SLF001
+    coordinator._diag_last_error_per_vin = diag_bucket["last_error_per_vin"]  # noqa: SLF001
+    coordinator._diag_status_occurrence_per_vin = diag_bucket[  # noqa: SLF001
+        "last_status_occurrence_date_per_vin"
     ]
-    last_error_per_vin: dict[str, tuple[datetime, str]] = diag_bucket[
-        "last_error_per_vin"
+    coordinator._diag_status_refresh_state_per_vin = diag_bucket[  # noqa: SLF001
+        "last_status_refresh_state_per_vin"
     ]
+    # Bound to the same dict the refresh loop writes was_moving_last_cycle
+    # into (via _persist_vin_state), so binary_sensor.py's driving entity
+    # sees the freshest value without needing coordinator.data to change.
+    coordinator._diag_was_moving_last_cycle_per_vin = diag_bucket[  # noqa: SLF001
+        "was_moving_last_cycle_per_vin"
+    ]
+    # Used by the driving binary sensor to tell "never seen odometer data"
+    # (report unknown) apart from "odometer seen but unchanged" (report off).
+    coordinator._diag_last_odometer_km_per_vin = diag_bucket[  # noqa: SLF001
+        "last_odometer_km_per_vin"
+    ]
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Set up Toyota Connected Services from a config entry."""
+    if hass.data.get(DOMAIN) is None:
+        hass.data.setdefault(DOMAIN, {})
+        _LOGGER.info(STARTUP_MESSAGE)
+
+    client = await _async_login(hass, entry)
+
+    polling_interval_minutes: int = entry.options.get(
+        CONF_POLLING_INTERVAL_MINUTES, DEFAULT_POLLING_INTERVAL_MINUTES
+    )
+    max_recent_trips: int = int(
+        entry.options.get(CONF_MAX_RECENT_TRIPS, DEFAULT_MAX_RECENT_TRIPS)
+    )
+    diag_bucket = _get_diag_bucket(hass, entry)
     vehicle_list_store = VehicleListStore(hass, entry.entry_id)
     await vehicle_list_store.load()
 
@@ -235,7 +275,6 @@ async def async_setup_entry(  # pylint: disable=too-many-statements # noqa: PLR0
         vehicle_list_store=vehicle_list_store,
         trips_manager=trips_manager,
     )
-
     coordinator = DataUpdateCoordinator(
         hass,
         _LOGGER,
@@ -250,32 +289,7 @@ async def async_setup_entry(  # pylint: disable=too-many-statements # noqa: PLR0
             else None
         ),
     )
-
-    # Attach the per-VIN diagnostic dicts to the coordinator so sensors can read
-    # them even when coordinator.data is stale after UpdateFailed. The dicts are
-    # updated in the refresh function's exception handlers BEFORE UpdateFailed
-    # fires, so they carry the freshest error/timestamp info irrespective of
-    # the retain_on_transient toggle. Diag sensors bind via
-    # getattr(coordinator, "_diag_last_fetch_per_vin" / "_diag_last_error_per_vin").
-    coordinator._diag_last_fetch_per_vin = last_fetch_time_per_vin  # noqa: SLF001
-    coordinator._diag_last_error_per_vin = last_error_per_vin  # noqa: SLF001
-    coordinator._diag_status_occurrence_per_vin = diag_bucket[  # noqa: SLF001
-        "last_status_occurrence_date_per_vin"
-    ]
-    coordinator._diag_status_refresh_state_per_vin = diag_bucket[  # noqa: SLF001
-        "last_status_refresh_state_per_vin"
-    ]
-    # Bound to the same dict the refresh loop writes was_moving_last_cycle
-    # into (via _persist_vin_state), so binary_sensor.py's driving entity
-    # sees the freshest value without needing coordinator.data to change.
-    coordinator._diag_was_moving_last_cycle_per_vin = diag_bucket[  # noqa: SLF001
-        "was_moving_last_cycle_per_vin"
-    ]
-    # Used by the driving binary sensor to tell "never seen odometer data"
-    # (report unknown) apart from "odometer seen but unchanged" (report off).
-    coordinator._diag_last_odometer_km_per_vin = diag_bucket[  # noqa: SLF001
-        "last_odometer_km_per_vin"
-    ]
+    _attach_diag_state(coordinator, diag_bucket)
 
     await coordinator.async_config_entry_first_refresh()
 

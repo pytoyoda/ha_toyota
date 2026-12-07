@@ -62,6 +62,13 @@ class _ScheduleWrite:
     request: ChargingScheduleRequest | None
 
 
+@dataclass(frozen=True)
+class _ScheduleBatch:
+    deletes: list[int]
+    updates: list[Mapping[str, Any]]
+    new: list[Mapping[str, Any]]
+
+
 def _schedule_time(value: object, field: str) -> ChargeTime:
     """Parse a local wall-clock time without silently dropping an offset."""
     parsed = _parse_charging_time(value, field)
@@ -171,19 +178,7 @@ def _resolve_vehicle(
     hass: HomeAssistant, call: ServiceCall
 ) -> tuple[str, Vehicle, DataUpdateCoordinator[list[VehicleData]]]:
     """Resolve exactly one live Toyota vehicle."""
-    device_ids = _extract_device_ids(call)
-    if not device_ids and (entity_ids := call.data.get("entity_id")):
-        if isinstance(entity_ids, str):
-            entity_ids = [entity_ids]
-        registry = er.async_get(hass)
-        device_ids = list(
-            {
-                entry.device_id
-                for entity_id in entity_ids
-                if (entry := registry.async_get(entity_id)) is not None
-                and entry.device_id is not None
-            }
-        )
+    device_ids = _resolve_schedule_device_ids(hass, call)
     if len(device_ids) != 1:
         msg = "Select exactly one Toyota vehicle"
         raise HomeAssistantError(msg)
@@ -204,6 +199,27 @@ def _resolve_vehicle(
         msg = "Toyota vehicle data is not available"
         raise HomeAssistantError(msg)
     return entry_id, vehicle, coordinator
+
+
+def _resolve_schedule_device_ids(hass: HomeAssistant, call: ServiceCall) -> list[str]:
+    """Resolve explicit device targets or a card-selected sensor entity."""
+    device_ids = _extract_device_ids(call)
+    if device_ids:
+        return device_ids
+    entity_ids = call.data.get("entity_id")
+    if entity_ids is None:
+        return []
+    if isinstance(entity_ids, str):
+        entity_ids = [entity_ids]
+    registry = er.async_get(hass)
+    return list(
+        {
+            entry.device_id
+            for entity_id in entity_ids
+            if (entry := registry.async_get(entity_id)) is not None
+            and entry.device_id is not None
+        }
+    )
 
 
 async def _handle_schedule_service(hass: HomeAssistant, call: ServiceCall) -> None:
@@ -314,66 +330,71 @@ async def _apply_schedules(
     locks = hass.data[DOMAIN].setdefault("_charging_schedule_locks", {})
     lock = locks.setdefault((entry_id, vehicle.vin), asyncio.Lock())
     async with lock:
-        reported = _reported_schedule_data(vehicle)
-        unknown = desired.keys() - reported.keys()
-        if unknown:
-            msg = f"Unknown schedule_id values: {sorted(unknown)}"
-            raise HomeAssistantError(msg)
-        deletes = reported.keys() - desired.keys()
-        updates = [
-            (schedule_id, item)
-            for schedule_id, item in desired.items()
-            if _comparable_schedule(item) != _comparable_schedule(reported[schedule_id])
-        ]
-        if len(deletes) + len(updates) + len(new) == 0:
+        deletes, updates = _schedule_diff(desired, _reported_schedule_data(vehicle))
+        if not deletes and not updates and not new:
             return
         try:
-            for schedule_id in sorted(deletes):
-                marker = await _schedule_notification_marker(
-                    vehicle, "delete_charging_schedule"
-                )
-                await _send_validated_write(
-                    hass,
-                    entry_id,
-                    vehicle,
-                    "delete_charging_schedule",
-                    {"schedule_id": schedule_id},
-                )
-                await _wait_for_schedule_notification(
-                    vehicle, "delete_charging_schedule", marker
-                )
-            for _, item in updates:
-                marker = await _schedule_notification_marker(
-                    vehicle, "update_charging_schedule"
-                )
-                await _send_validated_write(
-                    hass,
-                    entry_id,
-                    vehicle,
-                    "update_charging_schedule",
-                    item,
-                )
-                await _wait_for_schedule_notification(
-                    vehicle, "update_charging_schedule", marker
-                )
-            for item in new:
-                marker = await _schedule_notification_marker(
-                    vehicle, "create_charging_schedule"
-                )
-                await _send_validated_write(
-                    hass,
-                    entry_id,
-                    vehicle,
-                    "create_charging_schedule",
-                    item,
-                )
-                await _wait_for_schedule_notification(
-                    vehicle, "create_charging_schedule", marker
-                )
-            if deletes or updates or new:
-                await vehicle.refresh_electric_realtime_status()
+            await _execute_schedule_batch(
+                hass,
+                entry_id,
+                vehicle,
+                _ScheduleBatch(deletes, updates, new),
+            )
         finally:
             await coordinator.async_request_refresh()
+
+
+def _schedule_diff(
+    desired: Mapping[int, Mapping[str, Any]],
+    reported: Mapping[int, Mapping[str, Any]],
+) -> tuple[list[int], list[Mapping[str, Any]]]:
+    """Return deletes and updates needed to reach the desired schedule state."""
+    unknown = desired.keys() - reported.keys()
+    if unknown:
+        msg = f"Unknown schedule_id values: {sorted(unknown)}"
+        raise HomeAssistantError(msg)
+    deletes = sorted(reported.keys() - desired.keys())
+    updates = [
+        item
+        for schedule_id, item in desired.items()
+        if _comparable_schedule(item) != _comparable_schedule(reported[schedule_id])
+    ]
+    return deletes, updates
+
+
+async def _execute_schedule_batch(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    batch: _ScheduleBatch,
+) -> None:
+    """Execute schedule operations serially and finish with one status refresh."""
+    for schedule_id in batch.deletes:
+        await _write_and_wait(
+            hass,
+            entry_id,
+            vehicle,
+            "delete_charging_schedule",
+            {"schedule_id": schedule_id},
+        )
+    for item in batch.updates:
+        await _write_and_wait(hass, entry_id, vehicle, "update_charging_schedule", item)
+    for item in batch.new:
+        await _write_and_wait(hass, entry_id, vehicle, "create_charging_schedule", item)
+    await vehicle.refresh_electric_realtime_status()
+
+
+async def _write_and_wait(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    action: str,
+    data: Mapping[str, Any],
+) -> None:
+    """Send one schedule write and wait for its completion notification."""
+    marker = await _schedule_notification_marker(vehicle, action)
+    await _send_validated_write(hass, entry_id, vehicle, action, data)
+    await _wait_for_schedule_notification(vehicle, action, marker)
 
 
 async def _send_validated_write(

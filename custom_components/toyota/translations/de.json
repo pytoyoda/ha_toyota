@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Jetzt laden"
+      },
+      "hazard_lights": {
+        "name": "Warnblinker"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Lenkradheizung"
-      },
-      "hazard_lights": {
-        "name": "Warnblinker"
       }
     }
   }

@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Carrega ara"
+      },
+      "hazard_lights": {
+        "name": "Llums d'emergència"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Escalfador del volant"
-      },
-      "hazard_lights": {
-        "name": "Llums d'emergència"
       }
     }
   }

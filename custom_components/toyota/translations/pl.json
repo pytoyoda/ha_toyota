@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Ładuj teraz"
+      },
+      "hazard_lights": {
+        "name": "Światła awaryjne"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Ogrzewanie kierownicy"
-      },
-      "hazard_lights": {
-        "name": "Światła awaryjne"
       }
     }
   }

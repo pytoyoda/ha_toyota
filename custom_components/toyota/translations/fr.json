@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Charger maintenant"
+      },
+      "hazard_lights": {
+        "name": "Feux de détresse"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Chauffage du volant"
-      },
-      "hazard_lights": {
-        "name": "Feux de détresse"
       }
     }
   }

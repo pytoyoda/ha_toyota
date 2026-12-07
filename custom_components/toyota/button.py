@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
     from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
     from pytoyoda.models.dashboard import Dashboard
+    from pytoyoda.models.vehicle import Vehicle
 
     from . import VehicleData
 
@@ -75,12 +76,28 @@ BUZZER_BUTTON_DESCRIPTION = ButtonEntityDescription(
     icon="mdi:bullhorn",
 )
 
+HAZARD_LIGHTS_BUTTON_DESCRIPTION = ButtonEntityDescription(
+    key="hazard_lights",
+    translation_key="hazard_lights",
+    name="Hazard lights",
+    icon="mdi:hazard-lights",
+)
+
 CHARGE_NOW_BUTTON_DESCRIPTION = ButtonEntityDescription(
     key="charge_now",
     translation_key="charge_now",
     name="Charge now",
     icon="mdi:ev-station",
 )
+
+
+def _hazard_capable(vehicle: Vehicle) -> bool:
+    """Return whether *vehicle* explicitly advertises remote hazard-light control."""
+    info = getattr(vehicle, "_vehicle_info", None)
+    return any(
+        getattr(getattr(info, block, None), "hazard_capable", False) is True
+        for block in ("extended_capabilities", "remote_service_capabilities")
+    )
 
 
 async def async_setup_entry(
@@ -130,6 +147,15 @@ async def async_setup_entry(
                     entry_id=entry.entry_id,
                     vehicle_index=index,
                     description=BUZZER_BUTTON_DESCRIPTION,
+                )
+            )
+        if _hazard_capable(vehicle):
+            buttons.append(
+                ToyotaHazardLightsButton(
+                    coordinator=coordinator,
+                    entry_id=entry.entry_id,
+                    vehicle_index=index,
+                    description=HAZARD_LIGHTS_BUTTON_DESCRIPTION,
                 )
             )
         if any(
@@ -234,6 +260,25 @@ class ToyotaBuzzerButton(ToyotaBaseEntity, ButtonEntity):
             response = await self.vehicle.post_command(CommandType.BUZZER_WARNING)
         except Exception as err:
             msg = "Toyota could not send the buzzer command"
+            raise HomeAssistantError(msg) from err
+        if reason := command_failure_reason(response):
+            raise HomeAssistantError(reason)
+
+
+class ToyotaHazardLightsButton(ToyotaBaseEntity, ButtonEntity):
+    """One-tap remote hazard-light (flasher) command.
+
+    Toyota's command API only knows ``HAZARD_ON``; the lights switch themselves
+    off again, and there is no ``off`` command and no status readback. A button
+    models that better than a switch.
+    """
+
+    async def async_press(self) -> None:
+        """Send the hazard-lights remote command to this vehicle."""
+        try:
+            response = await self.vehicle.post_command(CommandType.HAZARD_ON)
+        except Exception as err:
+            msg = "Toyota could not send the hazard-light command"
             raise HomeAssistantError(msg) from err
         if reason := command_failure_reason(response):
             raise HomeAssistantError(reason)

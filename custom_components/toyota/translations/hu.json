@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Töltés most"
+      },
+      "hazard_lights": {
+        "name": "Vészvillogó"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Kormánykerék fűtés"
-      },
-      "hazard_lights": {
-        "name": "Vészvillogó"
       }
     }
   }

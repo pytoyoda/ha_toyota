@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Nabiť teraz"
+      },
+      "hazard_lights": {
+        "name": "Výstražné svetlá"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Ohrev volantu"
-      },
-      "hazard_lights": {
-        "name": "Výstražné svetlá"
       }
     }
   }

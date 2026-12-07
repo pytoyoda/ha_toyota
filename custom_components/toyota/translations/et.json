@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Laadi kohe"
+      },
+      "hazard_lights": {
+        "name": "Ohutuled"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Rooli soojendus"
-      },
-      "hazard_lights": {
-        "name": "Ohutuled"
       }
     }
   }

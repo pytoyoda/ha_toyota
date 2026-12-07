@@ -524,190 +524,141 @@ STATISTICS_ENTITY_DESCRIPTIONS_YEARLY = ToyotaStatisticsSensorEntityDescription(
 )
 
 
+def _has_odometer(vehicle: Vehicle) -> bool:
+    return get_vehicle_capability(vehicle, "telemetry_capable")
+
+
+def _has_fuel_level(vehicle: Vehicle) -> bool:
+    # Toyota's registry has been observed reporting fuel_level_available=False
+    # for brand-new model-year vehicles (see ha_toyota#322 - RAV4 2026) even
+    # though the vehicle obviously has a fuel tank and the MyToyota app shows
+    # the value correctly. Mirrors the electric/climate capability widening
+    # pattern (ha_toyota#300, ha_toyota#302): any definitively non-electric
+    # vehicle type is a strong enough signal on its own, the flag no longer
+    # needs to gate it.
+    return (
+        get_vehicle_capability(vehicle, "fuel_level_available")
+        or vehicle.type != "electric"
+    )
+
+
+def _has_fuel_range(vehicle: Vehicle) -> bool:
+    # See _has_fuel_level above - fuel_range_available has the same
+    # false-negative-on-new-vehicles failure mode.
+    return (
+        get_vehicle_capability(vehicle, "fuel_range_available")
+        or vehicle.type != "electric"
+    )
+
+
+def _has_electric_status(vehicle: Vehicle) -> bool:
+    return (
+        get_vehicle_capability(vehicle, "econnect_vehicle_status_capable")
+        or vehicle.type in ELECTRIC_STATUS_VEHICLE_TYPES
+    )
+
+
+def _is_plug_in_hybrid(vehicle: Vehicle) -> bool:
+    # Only PHEVs report a distinct usable-for-EV-driving battery level; full
+    # EVs' battery_level already reflects the whole usable pack, so this
+    # sensor would be redundant for them.
+    return vehicle.type == "plug_in_hybrid"
+
+
+def _has_total_range(vehicle: Vehicle) -> bool:
+    return (
+        get_vehicle_capability(vehicle, "econnect_vehicle_status_capable")
+        and get_vehicle_capability(vehicle, "fuel_range_available")
+        and vehicle.type != "electric"
+    )
+
+
+def _has_service_history(vehicle: Vehicle) -> bool:
+    # Mirror pytoyoda's own gate for the service-history endpoint
+    # (features, not extended_capabilities).
+    return getattr(
+        getattr(vehicle._vehicle_info, "features", False),  # noqa : SLF001
+        "service_history",
+        False,
+    )
+
+
+def _sensor_config(
+    description: ToyotaSensorEntityDescription
+    | ToyotaStatisticsSensorEntityDescription,
+    capability_check: Callable[[Vehicle], bool],
+    native_unit: str | None = None,
+    suggested_unit: str | None = None,
+) -> dict[str, Any]:
+    """Build one entry of the sensor configuration list."""
+    return {
+        "description": description,
+        "capability_check": capability_check,
+        "native_unit": native_unit,
+        "suggested_unit": suggested_unit,
+    }
+
+
 def create_sensor_configurations(metric_values: bool) -> list[dict[str, Any]]:  # noqa : FBT001
     """Create a list of sensor configurations based on vehicle capabilities.
 
     Args:
-        vehicle: The vehicle object
         metric_values: Whether to use metric units
 
     Returns:
         List of sensor configurations
 
     """
-
-    def get_length_unit(metric: bool) -> str:  # noqa : FBT001
-        return UnitOfLength.KILOMETERS if metric else UnitOfLength.MILES
-
+    length = UnitOfLength.KILOMETERS if metric_values else UnitOfLength.MILES
     return [
-        {
-            "description": VIN_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: True,  # noqa : ARG005
-            "native_unit": None,
-            "suggested_unit": None,
-        },
-        {
-            "description": ODOMETER_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: get_vehicle_capability(
-                v, "telemetry_capable"
-            ),
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": FUEL_LEVEL_ENTITY_DESCRIPTION,
-            # Toyota's registry has been observed reporting
-            # fuel_level_available=False for brand-new model-year vehicles
-            # (see ha_toyota#322 - RAV4 2026) even though the vehicle
-            # obviously has a fuel tank and the MyToyota app shows the
-            # value correctly. Mirrors the electric/climate capability
-            # widening pattern (ha_toyota#300, ha_toyota#302): any
-            # definitively non-electric vehicle type is a strong enough
-            # signal on its own, the flag no longer needs to gate it.
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "fuel_level_available")
-                or v.type != "electric"
-            ),
-            "native_unit": PERCENTAGE,
-            "suggested_unit": None,
-        },
-        {
-            "description": FUEL_RANGE_ENTITY_DESCRIPTION,
-            # See FUEL_LEVEL_ENTITY_DESCRIPTION above - fuel_range_available
-            # has the same false-negative-on-new-vehicles failure mode.
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "fuel_range_available")
-                or v.type != "electric"
-            ),
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": BATTERY_LEVEL_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": PERCENTAGE,
-            "suggested_unit": None,
-        },
-        {
-            "description": BATTERY_RANGE_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": BATTERY_RANGE_AC_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": PHEV_USABLE_BATTERY_LEVEL_ENTITY_DESCRIPTION,
-            # Only PHEVs report a distinct usable-for-EV-driving battery
-            # level; full EVs' battery_level already reflects the whole
-            # usable pack, so this sensor would be redundant for them.
-            "capability_check": lambda v: v.type == "plug_in_hybrid",
-            "native_unit": PERCENTAGE,
-            "suggested_unit": None,
-        },
-        {
-            "description": TOTAL_RANGE_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                and get_vehicle_capability(v, "fuel_range_available")
-                and v.type != "electric"
-            ),
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": CHARGING_STATUS_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": None,
-            "suggested_unit": None,
-        },
-        {
-            "description": REMAINING_CHARGE_TIME_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": "min",
-            "suggested_unit": "min",
-        },
-        {
-            "description": CHARGING_SCHEDULES_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": None,
-            "suggested_unit": None,
-        },
-        {
-            "description": NEXT_SCHEDULED_CHARGING_START_ENTITY_DESCRIPTION,
-            "capability_check": lambda v: (
-                get_vehicle_capability(v, "econnect_vehicle_status_capable")
-                or v.type in ELECTRIC_STATUS_VEHICLE_TYPES
-            ),
-            "native_unit": None,
-            "suggested_unit": None,
-        },
-        {
-            "description": LAST_SERVICE_ENTITY_DESCRIPTION,
-            # Mirror pytoyoda's own gate for the service-history endpoint
-            # (features, not extended_capabilities).
-            "capability_check": lambda v: getattr(
-                getattr(v._vehicle_info, "features", False),  # noqa : SLF001
-                "service_history",
-                False,
-            ),
-            "native_unit": None,
-            "suggested_unit": None,
-        },
-        {
-            "description": NOTIFICATIONS_ENTITY_DESCRIPTION,
-            # pytoyoda fetches notifications unconditionally (no capability
-            # flag); an unreported endpoint reads as unknown.
-            "capability_check": lambda v: True,  # noqa : ARG005
-            "native_unit": None,
-            "suggested_unit": None,
-        },
-        {
-            "description": STATISTICS_ENTITY_DESCRIPTIONS_DAILY,
-            "capability_check": lambda v: True,  # noqa : ARG005
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": STATISTICS_ENTITY_DESCRIPTIONS_WEEKLY,
-            "capability_check": lambda v: True,  # noqa : ARG005
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": STATISTICS_ENTITY_DESCRIPTIONS_MONTHLY,
-            "capability_check": lambda v: True,  # noqa : ARG005
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
-        {
-            "description": STATISTICS_ENTITY_DESCRIPTIONS_YEARLY,
-            "capability_check": lambda v: True,  # noqa : ARG005
-            "native_unit": get_length_unit(metric_values),
-            "suggested_unit": get_length_unit(metric_values),
-        },
+        _sensor_config(VIN_ENTITY_DESCRIPTION, _always_capable),
+        _sensor_config(ODOMETER_ENTITY_DESCRIPTION, _has_odometer, length, length),
+        _sensor_config(FUEL_LEVEL_ENTITY_DESCRIPTION, _has_fuel_level, PERCENTAGE),
+        _sensor_config(FUEL_RANGE_ENTITY_DESCRIPTION, _has_fuel_range, length, length),
+        _sensor_config(
+            BATTERY_LEVEL_ENTITY_DESCRIPTION, _has_electric_status, PERCENTAGE
+        ),
+        _sensor_config(
+            BATTERY_RANGE_ENTITY_DESCRIPTION, _has_electric_status, length, length
+        ),
+        _sensor_config(
+            BATTERY_RANGE_AC_ENTITY_DESCRIPTION, _has_electric_status, length, length
+        ),
+        _sensor_config(
+            PHEV_USABLE_BATTERY_LEVEL_ENTITY_DESCRIPTION,
+            _is_plug_in_hybrid,
+            PERCENTAGE,
+        ),
+        _sensor_config(
+            TOTAL_RANGE_ENTITY_DESCRIPTION, _has_total_range, length, length
+        ),
+        _sensor_config(CHARGING_STATUS_ENTITY_DESCRIPTION, _has_electric_status),
+        _sensor_config(
+            REMAINING_CHARGE_TIME_ENTITY_DESCRIPTION,
+            _has_electric_status,
+            "min",
+            "min",
+        ),
+        _sensor_config(CHARGING_SCHEDULES_ENTITY_DESCRIPTION, _has_electric_status),
+        _sensor_config(
+            NEXT_SCHEDULED_CHARGING_START_ENTITY_DESCRIPTION, _has_electric_status
+        ),
+        _sensor_config(LAST_SERVICE_ENTITY_DESCRIPTION, _has_service_history),
+        # pytoyoda fetches notifications unconditionally (no capability flag);
+        # an unreported endpoint reads as unknown.
+        _sensor_config(NOTIFICATIONS_ENTITY_DESCRIPTION, _always_capable),
+        _sensor_config(
+            STATISTICS_ENTITY_DESCRIPTIONS_DAILY, _always_capable, length, length
+        ),
+        _sensor_config(
+            STATISTICS_ENTITY_DESCRIPTIONS_WEEKLY, _always_capable, length, length
+        ),
+        _sensor_config(
+            STATISTICS_ENTITY_DESCRIPTIONS_MONTHLY, _always_capable, length, length
+        ),
+        _sensor_config(
+            STATISTICS_ENTITY_DESCRIPTIONS_YEARLY, _always_capable, length, length
+        ),
     ]
 
 
@@ -1005,6 +956,65 @@ def _strip_route(trip: dict) -> dict:
     return out
 
 
+def _vehicle_sensors(
+    coordinator: DataUpdateCoordinator[list[VehicleData]],
+    entry_id: str,
+    index: int,
+) -> list[ToyotaBaseEntity]:
+    """Create all sensor entities of one vehicle."""
+    vehicle_data = coordinator.data[index]
+    vehicle = vehicle_data["data"]
+    sensor_configs = create_sensor_configurations(vehicle_data["metric_values"])
+    supported = [c for c in sensor_configs if c["capability_check"](vehicle)]
+    common = {"coordinator": coordinator, "entry_id": entry_id, "vehicle_index": index}
+
+    sensors: list[ToyotaBaseEntity] = []
+    for config in supported:
+        sensor_class = (
+            ToyotaStatisticsSensor
+            if config["description"].key.startswith("current_")
+            else ToyotaSensor
+        )
+        sensors.append(
+            sensor_class(
+                **common,
+                description=config["description"],
+                native_unit=config["native_unit"],
+                suggested_unit=config["suggested_unit"],
+            )
+        )
+
+    # Coordinator-state observability sensors (always on, not gated by
+    # CONF_RETAIN_ON_TRANSIENT_FAILURE; they are read-only).
+    sensors.extend(
+        ToyotaCoordinatorStateSensor(**common, description=desc)
+        for desc in (
+            LAST_SUCCESSFUL_FETCH_ENTITY_DESCRIPTION,
+            LAST_REFRESH_ERROR_TIME_ENTITY_DESCRIPTION,
+            LAST_REFRESH_ERROR_CODE_ENTITY_DESCRIPTION,
+            STATUS_LAST_REPORTED_ENTITY_DESCRIPTION,
+            STATUS_REFRESH_STATE_ENTITY_DESCRIPTION,
+        )
+    )
+
+    # Recent-trips sensor: always created (so users discover the entity);
+    # state reads "0 trips" when CONF_MAX_RECENT_TRIPS=0 and no service call
+    # has been used to seed it.
+    sensors.append(
+        ToyotaRecentTripsSensor(**common, description=RECENT_TRIPS_ENTITY_DESCRIPTION)
+    )
+
+    # Extra sensors (community data not exposed by base platform).
+    sensors.extend(
+        _EXTRA_SENSOR_CLASSES[key](
+            **common, description=_EXTRA_SENSOR_DESCRIPTIONS[key]
+        )
+        for key in _EXTRA_SENSOR_CLASSES
+        if _EXTRA_SENSOR_CAPABILITY_CHECKS.get(key, _always_capable)(vehicle)
+    )
+    return sensors
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -1014,83 +1024,7 @@ async def async_setup_entry(
     coordinator: DataUpdateCoordinator[list[VehicleData]] = hass.data[DOMAIN][
         entry.entry_id
     ]
-
-    sensors: list[ToyotaSensor | ToyotaStatisticsSensor] = []
-    for index, vehicle_data in enumerate(coordinator.data):
-        vehicle = vehicle_data["data"]
-        metric_values = vehicle_data["metric_values"]
-
-        sensor_configs = create_sensor_configurations(metric_values)
-
-        sensors.extend(
-            ToyotaSensor(
-                coordinator=coordinator,
-                entry_id=entry.entry_id,
-                vehicle_index=index,
-                description=config["description"],
-                native_unit=config["native_unit"],
-                suggested_unit=config["suggested_unit"],
-            )
-            for config in sensor_configs
-            if not config["description"].key.startswith("current_")
-            and config["capability_check"](vehicle)
-        )
-
-        # Add statistics sensors
-        sensors.extend(
-            ToyotaStatisticsSensor(
-                coordinator=coordinator,
-                entry_id=entry.entry_id,
-                vehicle_index=index,
-                description=config["description"],
-                native_unit=config["native_unit"],
-                suggested_unit=config["suggested_unit"],
-            )
-            for config in sensor_configs
-            if config["description"].key.startswith("current_")
-            and config["capability_check"](vehicle)
-        )
-
-        # Add coordinator-state observability sensors (always on, not
-        # gated by CONF_RETAIN_ON_TRANSIENT_FAILURE; they are read-only).
-        sensors.extend(
-            ToyotaCoordinatorStateSensor(
-                coordinator=coordinator,
-                entry_id=entry.entry_id,
-                vehicle_index=index,
-                description=desc,
-            )
-            for desc in (
-                LAST_SUCCESSFUL_FETCH_ENTITY_DESCRIPTION,
-                LAST_REFRESH_ERROR_TIME_ENTITY_DESCRIPTION,
-                LAST_REFRESH_ERROR_CODE_ENTITY_DESCRIPTION,
-                STATUS_LAST_REPORTED_ENTITY_DESCRIPTION,
-                STATUS_REFRESH_STATE_ENTITY_DESCRIPTION,
-            )
-        )
-
-        # Recent-trips sensor: always created (so users discover the entity);
-        # state reads "0 trips" when CONF_MAX_RECENT_TRIPS=0 and no service
-        # call has been used to seed it.
-        sensors.append(
-            ToyotaRecentTripsSensor(
-                coordinator=coordinator,
-                entry_id=entry.entry_id,
-                vehicle_index=index,
-                description=RECENT_TRIPS_ENTITY_DESCRIPTION,
-            )
-        )
-
-        # Extra sensors (community data not exposed by base platform).
-        sensors.extend(
-            _EXTRA_SENSOR_CLASSES[key](
-                coordinator=coordinator,
-                entry_id=entry.entry_id,
-                vehicle_index=index,
-                description=_EXTRA_SENSOR_DESCRIPTIONS[key],
-            )
-            for key in _EXTRA_SENSOR_CLASSES
-            if _EXTRA_SENSOR_CAPABILITY_CHECKS.get(key, _always_capable)(vehicle)
-        )
-
+    sensors: list[ToyotaBaseEntity] = []
+    for index in range(len(coordinator.data)):
+        sensors.extend(_vehicle_sensors(coordinator, entry.entry_id, index))
     async_add_devices(sensors)

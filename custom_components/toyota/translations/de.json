@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Ladepläne",
+        "entity_not_found": "Entität nicht gefunden",
+        "max_schedules": "Maximal 5 Ladepläne erreicht",
+        "add_schedule": "Ladeplan hinzufügen",
+        "apply_changes": "Änderungen übernehmen",
+        "applying": "Wird übernommen…",
+        "revert_changes": "Änderungen verwerfen",
+        "schedule": "Ladeplan",
+        "new_schedule": "Neuer Ladeplan",
+        "delete_schedule": "Ladeplan löschen",
+        "enabled": "Aktiviert",
+        "start_time": "Startzeit",
+        "end_time": "Endzeit",
+        "active_days": "Aktive Tage",
+        "set_start_time": "Startzeit auswählen",
+        "set_end_time": "Endzeit auswählen",
+        "cancel": "Abbrechen",
+        "set_time": "Zeit setzen",
+        "select_weekday": "Mindestens einen Wochentag auswählen",
+        "rejected": "Toyota hat die Änderung abgelehnt",
+        "select_sensor": "Sensor für Ladepläne auswählen",
+        "description": "Alle Ladepläne eines Toyota-Fahrzeugs bearbeiten",
+        "syncing": "Ladepläne werden mit dem Fahrzeug synchronisiert…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Lenkradheizung"
       }
     }
-  },
-  "card": {
-    "title": "Ladepläne",
-    "entity_not_found": "Entität nicht gefunden",
-    "max_schedules": "Maximal 5 Ladepläne erreicht",
-    "add_schedule": "Ladeplan hinzufügen",
-    "apply_changes": "Änderungen übernehmen",
-    "applying": "Wird übernommen…",
-    "revert_changes": "Änderungen verwerfen",
-    "schedule": "Ladeplan",
-    "new_schedule": "Neuer Ladeplan",
-    "delete_schedule": "Ladeplan löschen",
-    "enabled": "Aktiviert",
-    "start_time": "Startzeit",
-    "end_time": "Endzeit",
-    "active_days": "Aktive Tage",
-    "set_start_time": "Startzeit auswählen",
-    "set_end_time": "Endzeit auswählen",
-    "cancel": "Abbrechen",
-    "set_time": "Zeit setzen",
-    "select_weekday": "Mindestens einen Wochentag auswählen",
-    "rejected": "Toyota hat die Änderung abgelehnt",
-    "select_sensor": "Sensor für Ladepläne auswählen",
-    "description": "Alle Ladepläne eines Toyota-Fahrzeugs bearbeiten",
-    "syncing": "Ladepläne werden mit dem Fahrzeug synchronisiert…"
   }
 }

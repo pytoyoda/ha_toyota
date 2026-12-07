@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Laddningsscheman",
+        "entity_not_found": "Entitet hittades inte",
+        "max_schedules": "Maximalt 5 scheman nått",
+        "add_schedule": "Lägg till schema",
+        "apply_changes": "Tillämpa ändringar",
+        "applying": "Tillämpar…",
+        "revert_changes": "Återställ ändringar",
+        "schedule": "Schema",
+        "new_schedule": "Nytt schema",
+        "delete_schedule": "Ta bort schema",
+        "enabled": "Aktiverat",
+        "start_time": "Starttid",
+        "end_time": "Sluttid",
+        "active_days": "Aktiva dagar",
+        "set_start_time": "Välj starttid",
+        "set_end_time": "Välj sluttid",
+        "cancel": "Avbryt",
+        "set_time": "Ställ in tid",
+        "select_weekday": "Välj minst en veckodag",
+        "rejected": "Toyota avvisade uppdateringen",
+        "select_sensor": "Välj sensor för laddningsscheman",
+        "description": "Redigera alla laddningsscheman för ett Toyota-fordon",
+        "syncing": "Synkroniserar scheman med fordonet…"
+      }
     }
   },
   "entity": {
@@ -311,30 +338,5 @@
         "name": "Rattvärme"
       }
     }
-  },
-  "card": {
-    "title": "Laddningsscheman",
-    "entity_not_found": "Entitet hittades inte",
-    "max_schedules": "Maximalt 5 scheman nått",
-    "add_schedule": "Lägg till schema",
-    "apply_changes": "Tillämpa ändringar",
-    "applying": "Tillämpar…",
-    "revert_changes": "Återställ ändringar",
-    "schedule": "Schema",
-    "new_schedule": "Nytt schema",
-    "delete_schedule": "Ta bort schema",
-    "enabled": "Aktiverat",
-    "start_time": "Starttid",
-    "end_time": "Sluttid",
-    "active_days": "Aktiva dagar",
-    "set_start_time": "Välj starttid",
-    "set_end_time": "Välj sluttid",
-    "cancel": "Avbryt",
-    "set_time": "Ställ in tid",
-    "select_weekday": "Välj minst en veckodag",
-    "rejected": "Toyota avvisade uppdateringen",
-    "select_sensor": "Välj sensor för laddningsscheman",
-    "description": "Redigera alla laddningsscheman för ett Toyota-fordon",
-    "syncing": "Synkroniserar scheman med fordonet…"
   }
 }

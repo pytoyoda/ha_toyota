@@ -326,7 +326,12 @@ async def _async_register_schedule_card(hass: HomeAssistant) -> None:
                 "/api/toyota/charging-schedules-card.js",
                 str(Path(__file__).parent / "frontend" / "charging_schedules_card.js"),
                 cache_headers=False,
-            )
+            ),
+            StaticPathConfig(
+                "/api/toyota/charging_schedules_ui.js",
+                str(Path(__file__).parent / "frontend" / "charging_schedules_ui.js"),
+                cache_headers=False,
+            ),
         ]
     )
     add_extra_js_url(hass, "/api/toyota/charging-schedules-card.js?v=1")

@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Urniki polnjenja"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Naslednji načrtovani začetek polnjenja"
+      },
       "remaining_charge_time": {
         "name": "Preostali čas polnjenja"
       },

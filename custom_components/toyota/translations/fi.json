@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Latausaikataulut"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Seuraavan ajastetun latauksen alku"
+      },
       "remaining_charge_time": {
         "name": "Jäljellä oleva latausaika"
       },

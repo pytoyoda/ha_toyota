@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Προγράμματα φόρτισης"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Επόμενη προγραμματισμένη έναρξη φόρτισης"
+      },
       "remaining_charge_time": {
         "name": "Υπολειπόμενος χρόνος φόρτισης"
       },

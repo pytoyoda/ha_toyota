@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Programaciones de carga"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Próximo inicio de carga programada"
+      },
       "remaining_charge_time": {
         "name": "Tiempo de carga restante"
       },

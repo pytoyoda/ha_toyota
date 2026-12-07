@@ -654,3 +654,64 @@ async def test_switch_sends_the_correct_wire_value(hass) -> None:
     await entity.async_turn_off()
     request = vehicle.set_climate.call_args.args[0]
     assert request.heating_options.steering_heater == "off"
+
+
+# --- remaining edge branches -------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_select_setup_skips_capable_vehicle_without_settings(hass) -> None:
+    """A climate-capable car that has not reported settings gets no seats."""
+    entry, _coord = _coordinator_with(hass, _Vehicle(capabilities={"features": True}))
+    entities: list[ToyotaSeatHeaterSelect] = []
+    await select_async_setup_entry(hass, entry, entities.extend)
+    assert entities == []
+
+
+@pytest.mark.asyncio
+async def test_select_unexpected_error_is_wrapped_and_reverts(hass) -> None:
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="off"))
+    vehicle.set_climate = AsyncMock(side_effect=TimeoutError("slow"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+
+    with pytest.raises(HomeAssistantError, match="Failed to set"):
+        await entity.async_select_option("high")
+
+    assert entity.current_option == "off"
+
+
+@pytest.mark.asyncio
+async def test_select_pending_stays_when_read_disagrees(hass) -> None:
+    """An ``off`` read does not confirm a pending non-off request."""
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="off"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+    entity._pending_option = "high"
+    entity._handle_coordinator_update()
+    assert entity._pending_option == "high"
+
+
+@pytest.mark.asyncio
+async def test_switch_unexpected_error_is_wrapped_and_reverts(hass) -> None:
+    vehicle = _Vehicle(climate_settings=_climate_settings(steering_heater="off"))
+    vehicle.set_climate = AsyncMock(side_effect=TimeoutError("slow"))
+    entity = _switch_entity(hass, vehicle)
+
+    with pytest.raises(HomeAssistantError, match="Failed to set"):
+        await entity.async_turn_on()
+
+    assert entity.is_on is False
+
+
+@pytest.mark.asyncio
+async def test_switch_setup_skips_vehicle_without_climate_capability(hass) -> None:
+    entry, _coord = _coordinator_with(hass, _Vehicle())
+    entities: list = []
+    await switch_async_setup_entry(hass, entry, entities.extend)
+    assert entities == []
+
+
+@pytest.mark.asyncio
+async def test_select_update_without_pending_value_is_a_noop(hass) -> None:
+    entity = _select_entity(hass, _Vehicle(climate_settings=_climate_settings()), "driver_seat")
+    entity._handle_coordinator_update()
+    assert entity._pending_option is None

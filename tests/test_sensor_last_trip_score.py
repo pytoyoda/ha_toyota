@@ -10,7 +10,13 @@ of timestamped driving events).
 
 from __future__ import annotations
 
-from custom_components.toyota.sensor_extra import ToyotaLastTripScoreSensor
+from homeassistant.components.sensor import SensorStateClass
+from homeassistant.const import PERCENTAGE
+
+from custom_components.toyota.sensor_extra import (
+    DESCRIPTIONS,
+    ToyotaLastTripScoreSensor,
+)
 
 
 def _make_sensor(last_trip: dict | None) -> ToyotaLastTripScoreSensor:
@@ -80,3 +86,10 @@ def test_extra_state_attributes_omits_missing_score_fields():
     attrs = sensor.extra_state_attributes
     assert "score" not in attrs
     assert "acceleration" not in attrs
+
+
+def test_description_is_numeric_measurement():
+    """The score must be a numeric sensor so it can be graphed."""
+    description = DESCRIPTIONS["last_trip_score"]
+    assert description.state_class == SensorStateClass.MEASUREMENT
+    assert description.native_unit_of_measurement == PERCENTAGE

@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Įkrauti dabar"
+      },
+      "hazard_lights": {
+        "name": "Avarinė signalizacija"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Vairo šildymas"
-      },
-      "hazard_lights": {
-        "name": "Avarinė signalizacija"
       }
     }
   }

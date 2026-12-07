@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Lad nå"
+      },
+      "hazard_lights": {
+        "name": "Varselblink"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Rattvarmer"
-      },
-      "hazard_lights": {
-        "name": "Varselblink"
       }
     }
   }

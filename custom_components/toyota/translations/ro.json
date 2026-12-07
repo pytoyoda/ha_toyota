@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Încarcă acum"
+      },
+      "hazard_lights": {
+        "name": "Lumini de avarie"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Încălzire volan"
-      },
-      "hazard_lights": {
-        "name": "Lumini de avarie"
       }
     }
   }

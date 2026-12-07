@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Cargar ahora"
+      },
+      "hazard_lights": {
+        "name": "Luces de emergencia"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Calefacción del volante"
-      },
-      "hazard_lights": {
-        "name": "Luces de emergencia"
       }
     }
   }

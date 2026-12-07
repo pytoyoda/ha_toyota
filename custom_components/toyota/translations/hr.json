@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Puni sada"
+      },
+      "hazard_lights": {
+        "name": "Sigurnosna svjetla"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Grijanje volana"
-      },
-      "hazard_lights": {
-        "name": "Sigurnosna svjetla"
       }
     }
   }

@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Ladda nu"
+      },
+      "hazard_lights": {
+        "name": "Varningsblinkers"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Rattvärme"
-      },
-      "hazard_lights": {
-        "name": "Varningsblinkers"
       }
     }
   }

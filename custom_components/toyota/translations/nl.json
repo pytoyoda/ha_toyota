@@ -186,6 +186,9 @@
       },
       "charge_now": {
         "name": "Nu opladen"
+      },
+      "hazard_lights": {
+        "name": "Alarmlichten"
       }
     },
     "binary_sensor": {
@@ -297,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Stuurwielverwarming"
-      },
-      "hazard_lights": {
-        "name": "Alarmlichten"
       }
     }
   }

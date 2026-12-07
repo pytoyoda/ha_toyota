@@ -17,6 +17,7 @@
 ## Summary
 
 - [About](#about)
+  - [Upgrading to 4.0.0](#upgrading-to-400)
 - [Features](#features)
   - [Overview](#overview)
   - [Binary sensor(s)](#binary-sensor-s-)
@@ -57,6 +58,15 @@ This means that this version is **no longer compatible** with your vehicle **if 
 **If you already have an installation of the custom component, make sure when updating to a version >= 2.0 to completely remove the previous installation from your Home Assistant devices and HACS!
 You should then perform a reboot and can then reinstall the custom component via HACS again.**
 
+### Upgrading to 4.0.0
+
+- **Hazard lights are now a button.** `switch.<you_car_alias>_hazard_lights` is
+  gone, because Toyota's API only knows a hazard-light "on" command and turning
+  the switch off always failed. Use `button.<you_car_alias>_hazard_lights`
+  instead. Home Assistant lists the old switch as no longer provided. Point
+  your automations and dashboards to the new button, there is no automatic
+  migration.
+
 ## Features
 
 Only Europe is supported.
@@ -83,13 +93,19 @@ See [here](https://github.com/widewing/ha-toyota-na) for North America.
 
 ### Binary sensor(s)
 
-| <div style="width:250px">Name</div>      | Description                                                                                                                                                                                                                                                                                           |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `binary_sensor.<you_car_alias>_hood`     | If the hood is open of not.                                                                                                                                                                                                                                                                           |
-| `binary_sensor.<you_car_alias>_*_door`   | Door sensors, one is created for each door and trunk.                                                                                                                                                                                                                                                 |
-| `binary_sensor.<you_car_alias>_*_lock`   | Lock sensors, one is created for each door and trunk.                                                                                                                                                                                                                                                 |
-| `binary_sensor.<you_car_alias>_*_window` | Window sensors, one is created for window.                                                                                                                                                                                                                                                            |
-| `binary_sensor.<you_car_alias>_driving`  | Best-effort driving/parked status, inferred from odometer changes between poll cycles. **Not a live GPS/ignition signal** - it can lag by up to your configured polling interval (default 6 minutes; see `polling_interval_minutes`). Reads `unknown` until the odometer has been read at least once. |
+| <div style="width:250px">Name</div>            | Description                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `binary_sensor.<you_car_alias>_hood`           | If the hood is open of not.                                                                                                                                                                                                                                                                           |
+| `binary_sensor.<you_car_alias>_*_door`         | Door sensors, one is created for each door and trunk.                                                                                                                                                                                                                                                 |
+| `binary_sensor.<you_car_alias>_*_lock`         | Lock sensors, one is created for each door and trunk.                                                                                                                                                                                                                                                 |
+| `binary_sensor.<you_car_alias>_*_window`       | Window sensors, one is created for window.                                                                                                                                                                                                                                                            |
+| `binary_sensor.<you_car_alias>_vehicle_health` | Problem sensor for the vehicle health report: `on` when warning lights are active. See below.                                                                                                                                                                                                         |
+| `binary_sensor.<you_car_alias>_driving`        | Best-effort driving/parked status, inferred from odometer changes between poll cycles. **Not a live GPS/ignition signal** - it can lag by up to your configured polling interval (default 6 minutes; see `polling_interval_minutes`). Reads `unknown` until the odometer has been read at least once. |
+
+The `vehicle_health` sensor is a problem sensor: it is `on` while the car reports
+at least one active warning light and `off` when the list is empty. It reads
+`unknown` until Toyota has reported vehicle health at all. Details are in the
+`warning_lights` sensor.
 
 When the underlying vehicle status payload is missing a field (cold cache
 on first start, vehicle that does not report that field), these sensors
@@ -370,11 +386,11 @@ If you can confirm that it is working as advertised on older version please open
 
 ### HACS installation (Recommended)
 
-We are still waiting for our repository to be included in the current HACS package sources (see: https://github.com/hacs/default/pull/3284).
-Therefore you have to add the repository manually as an “Integration” custom repository in HACS for the time being. See also: https://www.hacs.xyz/docs/faq/custom_repositories/?h=add+repos
-
-After that you can open HACS and search for `Toyota EU community integration` under integrations.
+The integration is part of the default HACS repositories, so no custom repository is needed.
+Open HACS and search for `Toyota EU community integration` under integrations.
 You can choose to install a specific version or from main (Not recommended).
+
+If you added this repository as a custom repository in HACS earlier, you can remove that entry. Your installation keeps working.
 
 ### Manual Installation
 

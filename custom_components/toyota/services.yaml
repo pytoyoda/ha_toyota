@@ -153,7 +153,7 @@ create_charging_schedule:
         boolean:
     charge_type:
       name: Charging type
-      required: true
+      description: Optional; derived from end_time when omitted.
       selector:
         select:
           options: [startOnly, startEnd]
@@ -204,7 +204,7 @@ update_charging_schedule:
         boolean:
     charge_type:
       name: Charging type
-      required: true
+      description: Optional; derived from end_time when omitted.
       selector:
         select:
           options: [startOnly, startEnd]
@@ -248,6 +248,29 @@ delete_charging_schedule:
           max: 2147483647
           step: 1
           mode: box
+
+apply_charging_schedules:
+  name: Apply charging schedules
+  description: >
+    Reconcile all recurring charging schedules for a vehicle. Existing schedules
+    omitted from the list are deleted, entries without a schedule ID are
+    created, and changed entries are updated. A vehicle supports at most five
+    schedules. The card uses this action to stage edits before sending them.
+  fields:
+    entity_id:
+      name: Charging schedules sensor
+      description: Select the vehicle's charging schedules sensor.
+      required: true
+      selector:
+        entity:
+          integration: toyota
+          domain: sensor
+    schedules:
+      name: Schedules
+      description: Complete desired schedule definitions.
+      required: true
+      selector:
+        object:
 
 start_climate:
   name: Start climate

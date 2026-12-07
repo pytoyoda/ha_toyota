@@ -169,10 +169,10 @@ async def test_cold_start_uses_persisted_vehicle_list_when_get_vehicles_fails(
         "custom_components.toyota.MyT",
         _fake_client_factory(ToyotaApiError("Request Failed. 500, boom")),
     )
-    monkeypatch.setattr("custom_components.toyota.fleet_fetcher.decide", _serve_from_cache_decision)
     monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
+        "custom_components.toyota.fleet_fetcher.decide", _serve_from_cache_decision
     )
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
     monkeypatch.setattr(Vehicle, "update", _noop_update)
     monkeypatch.setattr(Vehicle, "get_current_day_summary", _noop_summary)
@@ -218,9 +218,7 @@ async def test_cold_start_without_persisted_vehicle_list_still_fails_setup(
         "custom_components.toyota.MyT",
         _fake_client_factory(ToyotaApiError("Request Failed. 500, boom")),
     )
-    monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
-    )
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
 
     assert await hass.config_entries.async_setup(entry.entry_id) is False
@@ -250,11 +248,11 @@ async def test_periodic_refresh_login_error_triggers_reauth(hass, monkeypatch):
     )
     entry.add_to_hass(hass)
 
-    fake_client_cls = _fake_client_factory([_vehicle_from_payload(_vehicle_guid_payload())])
-    monkeypatch.setattr("custom_components.toyota.MyT", fake_client_cls)
-    monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
+    fake_client_cls = _fake_client_factory(
+        [_vehicle_from_payload(_vehicle_guid_payload())]
     )
+    monkeypatch.setattr("custom_components.toyota.MyT", fake_client_cls)
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
     monkeypatch.setattr(Vehicle, "update", _noop_update)
     monkeypatch.setattr(Vehicle, "get_current_day_summary", _noop_summary)
@@ -311,9 +309,7 @@ async def test_per_vehicle_login_error_triggers_reauth(hass, monkeypatch):
         [_vehicle_from_payload(_vehicle_guid_payload())]
     )
     monkeypatch.setattr("custom_components.toyota.MyT", fake_client_cls)
-    monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
-    )
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
     monkeypatch.setattr(Vehicle, "update", _noop_update)
     monkeypatch.setattr(Vehicle, "get_current_day_summary", _noop_summary)
@@ -360,9 +356,7 @@ async def _setup_loaded_entry(hass, monkeypatch):
         [_vehicle_from_payload(_vehicle_guid_payload())]
     )
     monkeypatch.setattr("custom_components.toyota.MyT", fake_client_cls)
-    monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
-    )
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
     monkeypatch.setattr(Vehicle, "update", _noop_update)
     monkeypatch.setattr(Vehicle, "get_current_day_summary", _noop_summary)

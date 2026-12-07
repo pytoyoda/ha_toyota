@@ -88,9 +88,7 @@ async def test_setup_entry_subaru_passes_brand_code_s(hass, monkeypatch) -> None
     monkeypatch.setattr(
         "custom_components.toyota.MyT", _recording_client_factory(captured)
     )
-    monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
-    )
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
 
     async def _noop(self, **_kwargs: Any) -> None:

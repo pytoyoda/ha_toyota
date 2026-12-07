@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from custom_components.toyota import (
-    _extract_device_ids,
+from custom_components.toyota.service_helpers import _extract_device_ids
+from custom_components.toyota.services import (
     _wake_vehicle_electric_realtime_status,
 )
 

@@ -4505,14 +4505,14 @@ unidecode = ["Unidecode (>=1.1.1)"]
 
 [[package]]
 name = "pytoyoda"
-version = "7.0.0"
+version = "7.0.1"
 description = "Python client for Toyota Connected Services Europe."
 optional = false
 python-versions = "<4.0,>=3.11"
 groups = ["main"]
 files = [
-    {file = "pytoyoda-7.0.0-py3-none-any.whl", hash = "sha256:bc10ec8b3d1989f849125368a301759631781ddea63be3bdfaf6c3722f70f531"},
-    {file = "pytoyoda-7.0.0.tar.gz", hash = "sha256:3d891b52fc381774687aab2c8c76c6e12556fdb937c13413b58ede1adc9ee882"},
+    {file = "pytoyoda-7.0.1-py3-none-any.whl", hash = "sha256:09dc556b96b128702f71356cc5b93022732fcbeff76c7aec0c5d9d95de302cfc"},
+    {file = "pytoyoda-7.0.1.tar.gz", hash = "sha256:c0599ecafc74551176bfa6017dddc27135ee804d531a1d41ae9c8328e4de5a84"},
 ]
 
 [package.dependencies]
@@ -5787,4 +5787,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14.2,<3.15"
-content-hash = "84e180d5f021b614650e403764a42b81b23438782650737c204a1f25c7be6350"
+content-hash = "d9b5a1911cce10a8a5bec0f1c1a326fc6d4057d4ccdd7dc9dd7bbd34f931dc29"

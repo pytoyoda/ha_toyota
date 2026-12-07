@@ -148,7 +148,7 @@ desired body (matching the MyToyota app's own behavior).
 
 | <div style="width:250px">Name</div>                 | Description                                                  |
 | --------------------------------------------------- | ------------------------------------------------------------ |
-| `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high`. |
+| `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high` / `ventilation`. |
 | `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                           |
 | `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                          |
 | `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                       |

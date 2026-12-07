@@ -24,7 +24,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfSpeed, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfSpeed, UnitOfTemperature
 from homeassistant.helpers.entity import EntityCategory
 
 from .const import DOMAIN
@@ -252,6 +252,8 @@ DESCRIPTIONS: dict[str, SensorEntityDescription] = {
         key="last_trip_score",
         translation_key="last_trip_score",
         icon="mdi:steering",
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=PERCENTAGE,
     ),
     "cabin_temperature": SensorEntityDescription(
         key="cabin_temperature",

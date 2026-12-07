@@ -183,6 +183,12 @@
       },
       "sound_buzzer": {
         "name": "Udløs alarm"
+      },
+      "charge_now": {
+        "name": "Oplad nu"
+      },
+      "hazard_lights": {
+        "name": "Advarselsblink"
       }
     },
     "binary_sensor": {
@@ -294,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Rat opvarmning"
-      },
-      "hazard_lights": {
-        "name": "Advarselsblink"
       }
     }
   }

@@ -146,12 +146,12 @@ desired body (matching the MyToyota app's own behavior).
 
 ### Select(s)
 
-| <div style="width:250px">Name</div>                 | Description                                                  |
-| --------------------------------------------------- | ------------------------------------------------------------ |
-| `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high`. |
-| `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                           |
-| `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                          |
-| `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                       |
+| <div style="width:250px">Name</div>                 | Description                                                                  |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `select.<you_car_alias>_seat_heater_driver`         | Driver seat heater level: `off` / `low` / `medium` / `high` / `ventilation`. |
+| `select.<you_car_alias>_seat_heater_passenger`      | Front passenger seat heater level.                                           |
+| `select.<you_car_alias>_seat_heater_rear_driver`    | Rear driver-side seat heater level.                                          |
+| `select.<you_car_alias>_seat_heater_rear_passenger` | Rear passenger-side seat heater level.                                       |
 
 Only the seats your vehicle actually reports get an entity - a car without
 rear seat heaters won't show those two. Seats (and the steering heater) that
@@ -164,19 +164,13 @@ steering heater, defrost, temperature) at once.
 
 ### Switch(es)
 
-| <div style="width:250px">Name</div>            | Description                                                                                                            |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `switch.<you_car_alias>_steering_wheel_heater` | On/off control for the steering-wheel heater. Only created if your vehicle reports it.                                 |
-| `switch.<you_car_alias>_hazard_lights`         | Remote on/off control for the hazard lights (flashers). Only created for vehicles that report hazard-light capability. |
+| <div style="width:250px">Name</div>            | Description                                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `switch.<you_car_alias>_steering_wheel_heater` | On/off control for the steering-wheel heater. Only created if your vehicle reports it. |
 
 Same caveat as the seat-heater selects: toggling the steering-wheel heater
 (re)starts remote climate control. See the
 [climate quota warning](#climate) above.
-
-The hazard-lights switch has no telemetry to confirm the vehicle's actual
-state - Toyota's remote API doesn't report it - so it always shows
-`assumed_state` and simply reflects the last command sent, resetting to
-"off" whenever Home Assistant restarts or the entity is reloaded.
 
 ### Sensor(s)
 
@@ -219,12 +213,14 @@ status support).
 
 ### Button(s)
 
-| <div style="width:250px">Name</div>                       | Description                                                                                            |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `button.<you_car_alias>_refresh_vehicle_status`           | One-tap wake. Wraps `toyota.refresh_vehicle_status` for the corresponding vehicle.                     |
-| `button.<you_car_alias>_refresh_recent_trips`             | Wraps `toyota.refresh_recent_trips` (fetches `max_recent_trips`, or 5 if disabled/unset).              |
-| `button.<you_car_alias>_refresh_electric_realtime_status` | Wraps `toyota.refresh_electric_realtime_status`. Only created for EV/PHEV vehicles.                    |
-| `button.<you_car_alias>_sound_buzzer`                     | Sends the remote buzzer/horn-warning command. Only created for vehicles that report buzzer capability. |
+| <div style="width:250px">Name</div>                       | Description                                                                                                                                                                                                           |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `button.<you_car_alias>_refresh_vehicle_status`           | One-tap wake. Wraps `toyota.refresh_vehicle_status` for the corresponding vehicle.                                                                                                                                    |
+| `button.<you_car_alias>_refresh_recent_trips`             | Wraps `toyota.refresh_recent_trips` (fetches `max_recent_trips`, or 5 if disabled/unset).                                                                                                                             |
+| `button.<you_car_alias>_refresh_electric_realtime_status` | Wraps `toyota.refresh_electric_realtime_status`. Only created for EV/PHEV vehicles.                                                                                                                                   |
+| `button.<you_car_alias>_charge_now`                       | Sends the remote charge-now command. Only created when the vehicle explicitly reports the `next_charge` or `charge_management` capability.                                                                            |
+| `button.<you_car_alias>_sound_buzzer`                     | Sends the remote buzzer/horn-warning command. Only created for vehicles that report buzzer capability.                                                                                                                |
+| `button.<you_car_alias>_hazard_lights`                    | Sends the remote hazard-light (flasher) command. The lights switch off again on their own. Only created for vehicles that report hazard-light capability. Replaces the former `switch.<you_car_alias>_hazard_lights`. |
 
 ### Service(s)
 

@@ -183,6 +183,12 @@
       },
       "sound_buzzer": {
         "name": "Ενεργοποίηση βομβητή"
+      },
+      "charge_now": {
+        "name": "Φόρτιση τώρα"
+      },
+      "hazard_lights": {
+        "name": "Προειδοποιητικά φώτα"
       }
     },
     "binary_sensor": {
@@ -294,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Θέρμανση τιμονιού"
-      },
-      "hazard_lights": {
-        "name": "Προειδοποιητικά φώτα"
       }
     }
   }

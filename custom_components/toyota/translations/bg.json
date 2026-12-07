@@ -183,6 +183,12 @@
       },
       "sound_buzzer": {
         "name": "Звуков сигнал"
+      },
+      "charge_now": {
+        "name": "Зареждане сега"
+      },
+      "hazard_lights": {
+        "name": "Аварийни светлини"
       }
     },
     "binary_sensor": {
@@ -294,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Отопление на волана"
-      },
-      "hazard_lights": {
-        "name": "Аварийни светлини"
       }
     }
   }

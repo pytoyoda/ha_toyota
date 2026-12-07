@@ -186,6 +186,12 @@
       },
       "sound_buzzer": {
         "name": "Sound buzzer"
+      },
+      "charge_now": {
+        "name": "Charge now"
+      },
+      "hazard_lights": {
+        "name": "Hazard lights"
       }
     },
     "binary_sensor": {
@@ -297,9 +303,6 @@
     "switch": {
       "steering_heater": {
         "name": "Steering wheel heater"
-      },
-      "hazard_lights": {
-        "name": "Hazard lights"
       }
     }
   }

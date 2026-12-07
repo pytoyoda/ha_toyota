@@ -183,6 +183,12 @@
       },
       "sound_buzzer": {
         "name": "Sproži zvočni signal"
+      },
+      "charge_now": {
+        "name": "Polni zdaj"
+      },
+      "hazard_lights": {
+        "name": "Alarmne luči"
       }
     },
     "binary_sensor": {
@@ -294,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Ogrevanje volana"
-      },
-      "hazard_lights": {
-        "name": "Alarmne luči"
       }
     }
   }

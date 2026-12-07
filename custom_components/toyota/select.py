@@ -8,11 +8,11 @@ climate-control ``start`` (see ``async_apply_climate_settings`` in
 MyToyota app's own behavior for these controls.
 
 The options are the levels the car reports (``off``/``low``/``medium``/
-``high``); the write body can only express a seat *mode*
-(``off``/``heater``/``ventilation``), so any non-off selection is sent as
-``heater``. The entity shows the car's reported level once it reports one,
-and the optimistic selection until then; on vehicles that report no seat
-level, the optimistic value may remain.
+``high``) plus ``ventilation``; the write body can only express a seat *mode*
+(``off``/``heater``/``ventilation``), so ``ventilation`` is sent as is and
+any other non-off selection is sent as ``heater``. The entity shows the car's
+reported level once it reports one, and the optimistic selection until then; on
+vehicles that report no seat level, the optimistic value may remain.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-SEAT_HEATER_OPTIONS = ("off", "low", "medium", "high")
+SEAT_HEATER_OPTIONS = ("off", "low", "medium", "high", "ventilation")
 
 # (SeatOptionsModel field name, entity/translation key, friendly name,
 #  extended_capabilities flag that says whether the seat has a heater)
@@ -117,7 +117,7 @@ async def async_setup_entry(
 
 
 class ToyotaSeatHeaterSelect(ToyotaBaseEntity, SelectEntity):
-    """Per-seat heater level control (off/low/medium/high).
+    """Per-seat heater level control (off/low/medium/high/ventilation).
 
     Options are the car's reported levels; a non-off selection is written as
     the ``heater`` mode. The level the car then applies is not observable on

@@ -183,6 +183,12 @@
       },
       "sound_buzzer": {
         "name": "Attiva avvisatore acustico"
+      },
+      "charge_now": {
+        "name": "Carica ora"
+      },
+      "hazard_lights": {
+        "name": "Luci di emergenza"
       }
     },
     "binary_sensor": {
@@ -294,9 +300,6 @@
     "switch": {
       "steering_heater": {
         "name": "Riscaldamento volante"
-      },
-      "hazard_lights": {
-        "name": "Luci di emergenza"
       }
     }
   }

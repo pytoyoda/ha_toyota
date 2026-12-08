@@ -15,7 +15,7 @@ import pytest
 import yaml
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from pytoyoda.models.climate import ClimateSettings
 from pytoyoda.models.endpoints.climate import (
     ClimateSettingsResponseModel,
@@ -100,6 +100,7 @@ class _Vehicle:
         self,
         *,
         capabilities: dict[str, bool] | None = None,
+        equipment: dict[str, bool] | None = None,
         climate_settings: ClimateSettingsResponseModel | None = None,
         set_climate_response: RemoteClimateControlResponseModel | None = None,
     ) -> None:
@@ -120,6 +121,7 @@ class _Vehicle:
                 remote_engine_start_stop=capabilities.get(
                     "remote_engine_start_stop", False
                 ),
+                **(equipment or {}),
             ),
         )
         self._endpoint_data: dict[str, object] = {}
@@ -338,6 +340,49 @@ async def test_select_setup_skips_vehicle_without_climate_capability(hass) -> No
     assert entities == []
 
 
+@pytest.mark.asyncio
+async def test_select_setup_skips_seats_not_remotely_heatable(hass) -> None:
+    """Seats echoed as "off" but flagged not remotely heatable get no entity."""
+    vehicle = _Vehicle(
+        capabilities={"features": True},
+        equipment={
+            "front_driver_seat_heater": True,
+            "front_passenger_seat_heater": False,
+            "rear_driver_seat_heater": False,
+            "rear_passenger_seat_heater": False,
+        },
+        climate_settings=_climate_settings(
+            driver_seat="off",
+            passenger_seat="off",
+            rear_driver_seat="off",
+            rear_passenger_seat="off",
+        ),
+    )
+    entry, _coord = _coordinator_with(hass, vehicle)
+    entities: list[ToyotaSeatHeaterSelect] = []
+
+    await select_async_setup_entry(hass, entry, entities.extend)
+
+    assert [e._seat_field for e in entities] == ["driver_seat"]
+
+
+@pytest.mark.asyncio
+async def test_select_setup_keeps_seats_when_the_flag_is_not_reported(hass) -> None:
+    """Without the equipment flags, presence in the settings still decides."""
+    vehicle = _Vehicle(
+        capabilities={"features": True},
+        climate_settings=_climate_settings(
+            rear_driver_seat="off", rear_passenger_seat="off"
+        ),
+    )
+    entry, _coord = _coordinator_with(hass, vehicle)
+    entities: list[ToyotaSeatHeaterSelect] = []
+
+    await select_async_setup_entry(hass, entry, entities.extend)
+
+    assert len(entities) == 4
+
+
 def _select_entity(hass, vehicle: _Vehicle, seat_field: str) -> ToyotaSeatHeaterSelect:
     from homeassistant.components.select import SelectEntityDescription
 
@@ -361,11 +406,19 @@ def test_select_current_option_reflects_the_read_value(hass) -> None:
     assert entity.current_option == "medium"
 
 
-def test_select_options_are_the_four_backend_levels(hass) -> None:
-    """The select must expose exactly the backend's four heater levels."""
+def test_select_options_are_the_backend_levels_and_ventilation(hass) -> None:
+    """The select must expose the heater levels plus ``ventilation``."""
     vehicle = _Vehicle(climate_settings=_climate_settings())
     entity = _select_entity(hass, vehicle, "driver_seat")
     assert entity.options == list(SEAT_HEATER_OPTIONS)
+    assert "ventilation" in entity.options
+
+
+def test_select_current_option_reflects_a_ventilation_read(hass) -> None:
+    """A seat the car reports as ventilated must not read as unknown."""
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="ventilation"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+    assert entity.current_option == "ventilation"
 
 
 @pytest.mark.asyncio
@@ -378,6 +431,18 @@ async def test_select_sends_heater_mode_for_a_non_off_level(hass) -> None:
 
     request = vehicle.set_climate.call_args.args[0]
     assert request.seat_options.driver_seat == "heater"
+
+
+@pytest.mark.asyncio
+async def test_select_sends_ventilation_mode_verbatim(hass) -> None:
+    """Selecting ``ventilation`` must go out as the ``ventilation`` mode."""
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="off"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+
+    await entity.async_select_option("ventilation")
+
+    request = vehicle.set_climate.call_args.args[0]
+    assert request.seat_options.driver_seat == "ventilation"
 
 
 @pytest.mark.asyncio
@@ -503,6 +568,24 @@ async def test_switch_setup_adds_entity_when_capable_and_present(hass) -> None:
     assert entities[0].entity_description == STEERING_HEATER_DESCRIPTION
 
 
+@pytest.mark.asyncio
+async def test_switch_setup_skips_steering_heater_not_remotely_controllable(
+    hass,
+) -> None:
+    """steering_heater=False wins over an "off" echoed in the settings (#501)."""
+    vehicle = _Vehicle(
+        capabilities={"features": True},
+        equipment={"steering_heater": False},
+        climate_settings=_climate_settings(steering_heater="off"),
+    )
+    entry, _coord = _coordinator_with(hass, vehicle)
+    entities: list[ToyotaSteeringHeaterSwitch] = []
+
+    await switch_async_setup_entry(hass, entry, entities.extend)
+
+    assert entities == []
+
+
 def _switch_entity(hass, vehicle: _Vehicle) -> ToyotaSteeringHeaterSwitch:
     _entry, coordinator = _coordinator_with(hass, vehicle)
     entity = ToyotaSteeringHeaterSwitch(
@@ -571,3 +654,64 @@ async def test_switch_sends_the_correct_wire_value(hass) -> None:
     await entity.async_turn_off()
     request = vehicle.set_climate.call_args.args[0]
     assert request.heating_options.steering_heater == "off"
+
+
+# --- remaining edge branches -------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_select_setup_skips_capable_vehicle_without_settings(hass) -> None:
+    """A climate-capable car that has not reported settings gets no seats."""
+    entry, _coord = _coordinator_with(hass, _Vehicle(capabilities={"features": True}))
+    entities: list[ToyotaSeatHeaterSelect] = []
+    await select_async_setup_entry(hass, entry, entities.extend)
+    assert entities == []
+
+
+@pytest.mark.asyncio
+async def test_select_unexpected_error_is_wrapped_and_reverts(hass) -> None:
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="off"))
+    vehicle.set_climate = AsyncMock(side_effect=TimeoutError("slow"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+
+    with pytest.raises(HomeAssistantError, match="Failed to set"):
+        await entity.async_select_option("high")
+
+    assert entity.current_option == "off"
+
+
+@pytest.mark.asyncio
+async def test_select_pending_stays_when_read_disagrees(hass) -> None:
+    """An ``off`` read does not confirm a pending non-off request."""
+    vehicle = _Vehicle(climate_settings=_climate_settings(driver_seat="off"))
+    entity = _select_entity(hass, vehicle, "driver_seat")
+    entity._pending_option = "high"
+    entity._handle_coordinator_update()
+    assert entity._pending_option == "high"
+
+
+@pytest.mark.asyncio
+async def test_switch_unexpected_error_is_wrapped_and_reverts(hass) -> None:
+    vehicle = _Vehicle(climate_settings=_climate_settings(steering_heater="off"))
+    vehicle.set_climate = AsyncMock(side_effect=TimeoutError("slow"))
+    entity = _switch_entity(hass, vehicle)
+
+    with pytest.raises(HomeAssistantError, match="Failed to set"):
+        await entity.async_turn_on()
+
+    assert entity.is_on is False
+
+
+@pytest.mark.asyncio
+async def test_switch_setup_skips_vehicle_without_climate_capability(hass) -> None:
+    entry, _coord = _coordinator_with(hass, _Vehicle())
+    entities: list = []
+    await switch_async_setup_entry(hass, entry, entities.extend)
+    assert entities == []
+
+
+@pytest.mark.asyncio
+async def test_select_update_without_pending_value_is_a_noop(hass) -> None:
+    entity = _select_entity(hass, _Vehicle(climate_settings=_climate_settings()), "driver_seat")
+    entity._handle_coordinator_update()
+    assert entity._pending_option is None

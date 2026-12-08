@@ -64,6 +64,12 @@ def _shape_sort_key(shape: dict) -> float:
         return 0.0
 
 
+def _top_trip_id(cache: list[dict]) -> str | None:
+    """Return the stringified id of the newest cached trip, if it has one."""
+    top_id = cache[0].get("id")
+    return str(top_id) if top_id else None
+
+
 class RecentTripsManager:
     """Per-config-entry orchestrator for the recent-trips sensor data path.
 
@@ -195,17 +201,12 @@ class RecentTripsManager:
         - mismatch: there's a new trip we don't have. Cold-start when
           cache empty; delta-fetch on stop triggers; otherwise no-op.
         """
-        if not vin:
-            return
-        latest_id = self._piggyback_latest_id(vehicle)
+        latest_id = self._piggyback_latest_id(vehicle) if vin else None
         if latest_id is None:
             return
 
         async with self._lock(vin):
             cache = self._cache.get(vin)
-            cache_top_id = (
-                str(cache[0].get("id")) if cache and cache[0].get("id") else None
-            )
 
             # Cold start: seed with limit=max trips.
             if not cache:
@@ -216,33 +217,41 @@ class RecentTripsManager:
             # refill; keep the flag armed if the fetch failed so a later
             # cycle retries instead of leaving the cache short forever.
             if vin in self._underfilled_vins:
-                if await self._seed_cache(vehicle, vin, self._max):
-                    self._underfilled_vins.discard(vin)
+                await self._refill_underfilled(vehicle, vin)
                 return
 
-            # Cache top matches Toyota's latest trip - nothing new since
-            # last cycle. Skip the heavier with_route fetch; on JUST_STOPPED
-            # mark followup-pending so a delayed-ingest trip gets caught
-            # next cycle.
-            if cache_top_id == latest_id:
+            if _top_trip_id(cache) == latest_id:
+                # Cache top matches Toyota's latest trip - nothing new since
+                # last cycle. Skip the heavier with_route fetch; on
+                # JUST_STOPPED mark followup-pending so a delayed-ingest trip
+                # gets caught next cycle.
                 if decision.trigger is RefreshTrigger.JUST_STOPPED:
                     self._followup_pending[vin] = True
                 return
 
-            # Mismatch: there's a new trip we don't have. Delta-fetch on
-            # stop-event triggers.
-            trigger = decision.trigger
-            if trigger is RefreshTrigger.JUST_STOPPED:
-                yielded_new = await self._delta_fetch(vehicle, vin)
-                self._followup_pending[vin] = not yielded_new
-            elif (
-                trigger is RefreshTrigger.JUST_STOPPED_FOLLOWUP
-                and self._followup_pending.get(vin)
-            ):
-                yielded_new = await self._delta_fetch(vehicle, vin)
-                self._followup_pending[vin] = (
-                    False if yielded_new else self._followup_pending.get(vin, False)
-                )
+            # Mismatch: there's a new trip we don't have.
+            await self._delta_fetch_on_stop_trigger(vehicle, vin, decision.trigger)
+
+    async def _refill_underfilled(self, vehicle: Vehicle, vin: str) -> None:
+        """Refill an under-filled cache once; keep the flag armed on failure."""
+        if await self._seed_cache(vehicle, vin, self._max):
+            self._underfilled_vins.discard(vin)
+
+    async def _delta_fetch_on_stop_trigger(
+        self, vehicle: Vehicle, vin: str, trigger: RefreshTrigger
+    ) -> None:
+        """Delta-fetch a new trip on stop-event triggers; no-op otherwise."""
+        if trigger is RefreshTrigger.JUST_STOPPED:
+            yielded_new = await self._delta_fetch(vehicle, vin)
+            self._followup_pending[vin] = not yielded_new
+        elif (
+            trigger is RefreshTrigger.JUST_STOPPED_FOLLOWUP
+            and self._followup_pending.get(vin)
+        ):
+            yielded_new = await self._delta_fetch(vehicle, vin)
+            self._followup_pending[vin] = (
+                False if yielded_new else self._followup_pending.get(vin, False)
+            )
 
     @staticmethod
     def _extract_trip_id(trip_obj) -> str | None:  # type: ignore[no-untyped-def]  # noqa: ANN001

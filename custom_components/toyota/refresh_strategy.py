@@ -256,29 +256,79 @@ def _resolve_post_trigger(
     return False, RefreshTrigger.NONE
 
 
+def _is_moving(snapshot: CycleSnapshot) -> bool:
+    """Whether the odometer changed since the last cycle.
+
+    Uses the telemetry the caller already fetched via vehicle.update() this
+    cycle.
+    """
+    last_km = snapshot.state.last_odometer_km
+    current_km = snapshot.current_odometer_km
+    return last_km is not None and current_km is not None and current_km != last_km
+
+
+def _cache_state(snapshot: CycleSnapshot) -> tuple[bool, bool]:
+    """Return (cache_stale, cache_empty) for this VIN's /status cache."""
+    state = snapshot.state
+    cache_age = (
+        (snapshot.now - state.last_status_fetch_at)
+        if state.last_status_fetch_at
+        else timedelta(days=365)
+    )
+    cache_stale = cache_age > timedelta(minutes=snapshot.options.max_cache_age_minutes)
+    return cache_stale, state.last_status_occurrence_date is None
+
+
+def _get_only_trigger(
+    trigger: RefreshTrigger, *, cache_stale: bool, cache_empty: bool
+) -> RefreshTrigger:
+    """Label a GET-only cycle with why the cache is being refreshed."""
+    if trigger is not RefreshTrigger.NONE:
+        return trigger
+    if cache_empty:
+        return RefreshTrigger.CACHE_EMPTY
+    if cache_stale:
+        return RefreshTrigger.CACHE_STALE
+    return trigger
+
+
+def _choose_action(
+    snapshot: CycleSnapshot,
+    *,
+    should_post: bool,
+    car_just_stopped: bool,
+    trigger: RefreshTrigger,
+) -> tuple[RefreshAction, RefreshTrigger]:
+    """Pick the /status action and its final trigger label."""
+    if should_post:
+        return RefreshAction.POST_THEN_GET, trigger
+    # NB: car_currently_moving is intentionally NOT considered here. During a
+    # drive we can serve the pre-drive lock state from cache; refreshing only
+    # when actually stale avoids ~40 useless /status calls on a long trip.
+    cache_stale, cache_empty = _cache_state(snapshot)
+    if car_just_stopped or cache_stale or cache_empty:
+        return RefreshAction.GET_ONLY, _get_only_trigger(
+            trigger, cache_stale=cache_stale, cache_empty=cache_empty
+        )
+    return RefreshAction.SERVE_FROM_CACHE, trigger
+
+
 def decide(snapshot: CycleSnapshot) -> RefreshDecision:
     """Pure decision: what should this cycle do for this VIN?
 
     Caller (the coordinator) is responsible for executing the action and
     updating state based on outcomes.
     """
-    opts = snapshot.options
     state = snapshot.state
-    now = snapshot.now
 
     hard = _hard_disable_decision(
-        opts, user_service_call_pending=snapshot.user_service_call_pending
+        snapshot.options,
+        user_service_call_pending=snapshot.user_service_call_pending,
     )
     if hard is not None:
         return hard
 
-    # Movement state from telemetry (already fetched by the caller's
-    # vehicle.update() this cycle).
-    car_currently_moving = (
-        state.last_odometer_km is not None
-        and snapshot.current_odometer_km is not None
-        and snapshot.current_odometer_km != state.last_odometer_km
-    )
+    car_currently_moving = _is_moving(snapshot)
     car_just_stopped = state.was_moving_last_cycle and not car_currently_moving
 
     should_post, trigger = _resolve_post_trigger(
@@ -289,52 +339,20 @@ def decide(snapshot: CycleSnapshot) -> RefreshDecision:
 
     # Soft-disable suppresses POST (still allows GET so we can detect external
     # cache repopulation) but keeps the trigger label for diagnostics.
-    soft_disabled = state.soft_disabled
-    if soft_disabled:
-        should_post = False
-
-    # Decide if a GET is needed even when no POST.
-    cache_age = (
-        (now - state.last_status_fetch_at)
-        if state.last_status_fetch_at
-        else timedelta(days=365)
-    )
-    cache_stale = cache_age > timedelta(minutes=opts.max_cache_age_minutes)
-    cache_empty = state.last_status_occurrence_date is None
-
-    # NB: car_currently_moving is intentionally NOT in this OR-chain. During a
-    # drive we can serve the pre-drive lock state from cache; refreshing only
-    # when actually stale avoids ~40 useless /status calls on a long trip.
-    should_get = car_just_stopped or should_post or cache_stale or cache_empty
-
+    should_post = should_post and not state.soft_disabled
     refresh_state = (
-        RefreshState.SOFT_DISABLED_UNREACHABLE if soft_disabled else RefreshState.ACTIVE
+        RefreshState.SOFT_DISABLED_UNREACHABLE
+        if state.soft_disabled
+        else RefreshState.ACTIVE
     )
 
-    if should_post:
-        return RefreshDecision(
-            action=RefreshAction.POST_THEN_GET,
-            trigger=trigger,
-            refresh_state=refresh_state,
-        )
-
-    if should_get:
-        if trigger is RefreshTrigger.NONE:
-            if cache_empty:
-                trigger = RefreshTrigger.CACHE_EMPTY
-            elif cache_stale:
-                trigger = RefreshTrigger.CACHE_STALE
-        return RefreshDecision(
-            action=RefreshAction.GET_ONLY,
-            trigger=trigger,
-            refresh_state=refresh_state,
-        )
-
-    return RefreshDecision(
-        action=RefreshAction.SERVE_FROM_CACHE,
+    action, trigger = _choose_action(
+        snapshot,
+        should_post=should_post,
+        car_just_stopped=car_just_stopped,
         trigger=trigger,
-        refresh_state=refresh_state,
     )
+    return RefreshDecision(action=action, trigger=trigger, refresh_state=refresh_state)
 
 
 # ----------------------------------------------------------------------------

@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Agendamentos de carregamento"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Início do próximo carregamento agendado"
+      },
       "remaining_charge_time": {
         "name": "Tempo de carregamento restante"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Ativar sinal sonoro"
+      },
+      "charge_now": {
+        "name": "Carregar agora"
+      },
+      "hazard_lights": {
+        "name": "Luzes de emergência"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Aquecimento do volante"
-      },
-      "hazard_lights": {
-        "name": "Luzes de emergência"
       }
     }
   }

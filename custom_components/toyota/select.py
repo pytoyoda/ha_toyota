@@ -8,11 +8,11 @@ climate-control ``start`` (see ``async_apply_climate_settings`` in
 MyToyota app's own behavior for these controls.
 
 The options are the levels the car reports (``off``/``low``/``medium``/
-``high``); the write body can only express a seat *mode*
-(``off``/``heater``/``ventilation``), so any non-off selection is sent as
-``heater``. The entity shows the car's reported level once it reports one,
-and the optimistic selection until then; on vehicles that report no seat
-level, the optimistic value may remain.
+``high``) plus ``ventilation``; the write body can only express a seat *mode*
+(``off``/``heater``/``ventilation``), so ``ventilation`` is sent as is and
+any other non-off selection is sent as ``heater``. The entity shows the car's
+reported level once it reports one, and the optimistic selection until then; on
+vehicles that report no seat level, the optimistic value may remain.
 """
 
 from __future__ import annotations
@@ -27,7 +27,10 @@ from homeassistant.exceptions import HomeAssistantError
 from .climate import async_apply_climate_settings
 from .const import DOMAIN
 from .entity import ToyotaBaseEntity
-from .utils import vehicle_has_climate_capability
+from .utils import (
+    vehicle_denies_extended_capability,
+    vehicle_has_climate_capability,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -39,21 +42,34 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-SEAT_HEATER_OPTIONS = ("off", "low", "medium", "high")
+SEAT_HEATER_OPTIONS = ("off", "low", "medium", "high", "ventilation")
 
-# (SeatOptionsModel field name, entity/translation key, friendly name)
+# (SeatOptionsModel field name, entity/translation key, friendly name,
+#  extended_capabilities flag that says whether the seat has a heater)
 _SEAT_HEATERS = (
-    ("driver_seat", "seat_heater_driver", "Driver seat heater"),
-    ("passenger_seat", "seat_heater_passenger", "Passenger seat heater"),
+    (
+        "driver_seat",
+        "seat_heater_driver",
+        "Driver seat heater",
+        "front_driver_seat_heater",
+    ),
+    (
+        "passenger_seat",
+        "seat_heater_passenger",
+        "Passenger seat heater",
+        "front_passenger_seat_heater",
+    ),
     (
         "rear_driver_seat",
         "seat_heater_rear_driver",
         "Rear driver seat heater",
+        "rear_driver_seat_heater",
     ),
     (
         "rear_passenger_seat",
         "seat_heater_rear_passenger",
         "Rear passenger seat heater",
+        "rear_passenger_seat_heater",
     ),
 )
 
@@ -78,8 +94,10 @@ async def async_setup_entry(
         )
         if seats is None:
             continue
-        for field, key, name in _SEAT_HEATERS:
+        for field, key, name, capability in _SEAT_HEATERS:
             if getattr(seats, field, None) is None:
+                continue
+            if vehicle_denies_extended_capability(vehicle, capability):
                 continue
             entities.append(
                 ToyotaSeatHeaterSelect(
@@ -99,7 +117,7 @@ async def async_setup_entry(
 
 
 class ToyotaSeatHeaterSelect(ToyotaBaseEntity, SelectEntity):
-    """Per-seat heater level control (off/low/medium/high).
+    """Per-seat heater level control (off/low/medium/high/ventilation).
 
     Options are the car's reported levels; a non-off selection is written as
     the ``heater`` mode. The level the car then applies is not observable on

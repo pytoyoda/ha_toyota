@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Plány nabíjení"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Příští plánovaný začátek nabíjení"
+      },
       "remaining_charge_time": {
         "name": "Zbývající doba nabíjení"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Spustit zvukový signál"
+      },
+      "charge_now": {
+        "name": "Nabít nyní"
+      },
+      "hazard_lights": {
+        "name": "Výstražná světla"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Vyhřívání volantu"
-      },
-      "hazard_lights": {
-        "name": "Výstražná světla"
       }
     }
   }

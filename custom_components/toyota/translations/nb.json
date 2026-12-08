@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Ladeplaner"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Neste planlagte start for lading"
+      },
       "remaining_charge_time": {
         "name": "Gjenværende ladetid"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Utløs lydsignal"
+      },
+      "charge_now": {
+        "name": "Lad nå"
+      },
+      "hazard_lights": {
+        "name": "Varselblink"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Rattvarmer"
-      },
-      "hazard_lights": {
-        "name": "Varselblink"
       }
     }
   }

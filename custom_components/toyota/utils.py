@@ -12,9 +12,11 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_BRAND_MAPPING, DOMAIN, REMOTE_DISPLAY_NAMES
 
 if TYPE_CHECKING:
-    from datetime import timedelta
+    from datetime import date, timedelta
 
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.device_registry import DeviceEntry, DeviceRegistry
+    from pydantic import BaseModel
     from pytoyoda.models.endpoints.vehicle_guid import VehicleGuidModel
     from pytoyoda.models.summary import Summary
     from pytoyoda.models.vehicle import Vehicle
@@ -23,6 +25,32 @@ _HTTP_CLIENT_ERROR = 400
 _HTTP_SERVER_ERROR = 600
 _FAILURE_STATUSES = frozenset({"error", "failed", "failure", "rejected"})
 _HTTP_CODE = re.compile(r"(?:^|[^0-9])([45][0-9]{2})(?:$|[^0-9])")
+
+
+def get_vehicle_device(
+    device_reg: DeviceRegistry, entry_id: str, vin: str
+) -> DeviceEntry | None:
+    """Return the device registered for ``vin`` under the given config entry.
+
+    Home Assistant 2026.11 made device identifiers unique per config entry only
+    and deprecated ``async_get_device``; fall back to it on older cores.
+    """
+    lookup = getattr(device_reg, "async_get_device_by_identifier", None)
+    if lookup is not None:
+        return lookup((DOMAIN, vin), entry_id)
+    return device_reg.async_get_device(identifiers={(DOMAIN, vin)})
+
+
+def device_config_entry_ids(device: DeviceEntry) -> set[str]:
+    """Return the config entry ids a device belongs to.
+
+    Uses ``config_entry_id`` (HA 2026.11+) and falls back to the deprecated
+    ``config_entries`` set on older cores.
+    """
+    entry_id = getattr(device, "config_entry_id", None)
+    if entry_id:
+        return {entry_id}
+    return set(device.config_entries)
 
 
 def record_command_result(  # noqa: PLR0913
@@ -127,6 +155,28 @@ def mask_string(string: str | None) -> str | None:
     return string
 
 
+def _date_string(value: date | None) -> str | None:
+    """Format a date as ``YYYY-MM-DD``, or None."""
+    return None if value is None else value.strftime("%Y-%m-%d")
+
+
+def _enabled_flags(model: BaseModel | None) -> dict[str, bool] | None:
+    """Return only the flags of a capabilities model that are True, or None."""
+    if not model:
+        return None
+    return {key: value for key, value in model.model_dump().items() if value is True}
+
+
+def _rounded(value: float | None, places: int) -> float | None:
+    """Round a value, mapping None and 0 to None."""
+    return round(value, places) if value else None
+
+
+def _text(value: object) -> str | None:
+    """Stringify a value, mapping None and falsy values to None."""
+    return str(value) if value else None
+
+
 def format_vin_sensor_attributes(
     vehicle_info: VehicleGuidModel,
 ) -> dict[str, str | bool | dict[str, bool] | None]:
@@ -144,38 +194,27 @@ def format_vin_sensor_attributes(
         "Car_model_name": vehicle_info.car_model_name,
         "Color": vehicle_info.color,
         "Generation": vehicle_info.generation,
-        "Manufactured_date": None
-        if vehicle_info.manufactured_date is None
-        else vehicle_info.manufactured_date.strftime("%Y-%m-%d"),
-        "Date_of_first_use": None
-        if vehicle_info.date_of_first_use is None
-        else vehicle_info.date_of_first_use.strftime("%Y-%m-%d"),
+        "Manufactured_date": _date_string(vehicle_info.manufactured_date),
+        "Date_of_first_use": _date_string(vehicle_info.date_of_first_use),
         "Transmission_type": vehicle_info.transmission_type,
         "Fuel_type": vehicle_info.fuel_type,
         "Electrical_platform_code": vehicle_info.electrical_platform_code,
         "EV_vehicle": vehicle_info.ev_vehicle,
-        "Features": {
-            key: value
-            for key, value in vehicle_info.features.model_dump().items()
-            if value is True
-        }
-        if vehicle_info.features
-        else None,
-        "Extended_capabilities": {
-            key: value
-            for key, value in vehicle_info.extended_capabilities.model_dump().items()
-            if value is True
-        }
-        if vehicle_info.extended_capabilities
-        else None,
-        "Remote_service_capabilities": {
-            key: value
-            for key, value in vehicle_info.remote_service_capabilities.model_dump().items()  # noqa: E501
-            if value is True
-        }
-        if vehicle_info.remote_service_capabilities
-        else None,
+        "Features": _enabled_flags(vehicle_info.features),
+        "Extended_capabilities": _enabled_flags(vehicle_info.extended_capabilities),
+        "Remote_service_capabilities": _enabled_flags(
+            vehicle_info.remote_service_capabilities
+        ),
     }
+
+
+def _reports_ev_statistics(vehicle_info: VehicleGuidModel) -> bool:
+    """Return True if the vehicle reports EV distance and duration."""
+    capabilities = getattr(vehicle_info, "extended_capabilities", False)
+    return bool(
+        getattr(capabilities, "hybrid_pulse", False)
+        or getattr(capabilities, "econnect_vehicle_status_capable", False)
+    )
 
 
 def format_statistics_attributes(
@@ -183,11 +222,9 @@ def format_statistics_attributes(
 ) -> dict[str, list[str] | float | str | None]:
     """Format and returns statistics attributes."""
     attr = {
-        "Average_speed": round(statistics.average_speed, 1)
-        if statistics.average_speed
-        else None,
+        "Average_speed": _rounded(statistics.average_speed, 1),
         "Countries": statistics.countries or [],
-        "Duration": str(statistics.duration) if statistics.duration else None,
+        "Duration": _text(statistics.duration),
         "Hybrid_score": round(statistics.hybrid_score, 1)
         if statistics.hybrid_score is not None
         else None,
@@ -195,30 +232,14 @@ def format_statistics_attributes(
 
     if vehicle_info.fuel_type is not None:
         attr |= {
-            "Total_fuel_consumed": round(statistics.fuel_consumed, 3)
-            if statistics.fuel_consumed
-            else None,
-            "Average_fuel_consumed": round(statistics.average_fuel_consumed, 3)
-            if statistics.average_fuel_consumed
-            else None,
+            "Total_fuel_consumed": _rounded(statistics.fuel_consumed, 3),
+            "Average_fuel_consumed": _rounded(statistics.average_fuel_consumed, 3),
         }
 
-    if getattr(
-        getattr(vehicle_info, "extended_capabilities", False),
-        "hybrid_pulse",
-        False,
-    ) or getattr(
-        getattr(vehicle_info, "extended_capabilities", False),
-        "econnect_vehicle_status_capable",
-        False,
-    ):
+    if _reports_ev_statistics(vehicle_info):
         attr |= {
-            "EV_distance": round(statistics.ev_distance, 1)
-            if statistics.ev_distance
-            else None,
-            "EV_duration": str(statistics.ev_duration)
-            if statistics.ev_duration
-            else None,
+            "EV_distance": _rounded(statistics.ev_distance, 1),
+            "EV_duration": _text(statistics.ev_duration),
         }
 
     attr |= {
@@ -283,6 +304,23 @@ def vehicle_has_climate_capability(vehicle: Vehicle) -> bool:
         )
     except Exception:  # pylint: disable=W0718 # noqa : BLE001
         return False
+
+
+def vehicle_denies_extended_capability(vehicle: Vehicle, flag: str) -> bool:
+    """Return True only if ``extended_capabilities.<flag>`` is explicitly False.
+
+    Toyota reports per-equipment flags (seat heaters, steering heater) that say
+    whether the item can be driven remotely, while the climate-settings payload
+    echoes every seat and the steering heater as ``"off"`` regardless (issue
+    #501). On such cars the heaters may exist but only work from the physical
+    button, so a remote request just starts the normal climate. A missing flag
+    or block is treated as unknown, not as a denial, so vehicles whose account
+    does not publish the flag keep their entities.
+    """
+    caps = getattr(
+        getattr(vehicle, "_vehicle_info", None), "extended_capabilities", None
+    )
+    return getattr(caps, flag, None) is False
 
 
 def predict_climate_class(features: Any, ext: Any) -> tuple[str, str]:  # noqa: ANN401

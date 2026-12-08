@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Sceidil luchtaithe"
+      },
+      "next_scheduled_charging_start": {
+        "name": "An chéad tús sceidealta eile don luchtú"
+      },
       "remaining_charge_time": {
         "name": "Am luchtaithe atá fágtha"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Séid an bonnán"
+      },
+      "charge_now": {
+        "name": "Luchtaigh anois"
+      },
+      "hazard_lights": {
+        "name": "Soilse guaise"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Téitheoir an roth stiúrtha"
-      },
-      "hazard_lights": {
-        "name": "Soilse guaise"
       }
     }
   }

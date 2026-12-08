@@ -81,6 +81,174 @@ refresh_electric_realtime_status:
         device:
           integration: toyota
 
+set_charging_time:
+  name: Set charging time
+  description: >
+    Set a charging time for one weekday using Toyota's one-day charging
+    command. This does not edit the vehicle's recurring charging-schedule
+    definitions; those are displayed by the Charging schedules sensor and
+    can be managed using the recurring schedule actions or MyToyota app.
+  fields:
+    device_id:
+      name: Vehicle
+      description: The Toyota vehicle to set a charging time for.
+      required: true
+      selector:
+        device:
+          integration: toyota
+    day:
+      name: Weekday
+      description: Day of the week for this charging time.
+      required: true
+      selector:
+        select:
+          options:
+            - MONDAY
+            - TUESDAY
+            - WEDNESDAY
+            - THURSDAY
+            - FRIDAY
+            - SATURDAY
+            - SUNDAY
+    charge_type:
+      name: Charging type
+      description: >
+        Use startOnly to set a start time only, or startEnd to set a charging
+        window with both a start and end time.
+      required: true
+      selector:
+        select:
+          options:
+            - startOnly
+            - startEnd
+    start_time:
+      name: Start time
+      description: Local start time for charging.
+      required: true
+      selector:
+        time:
+    end_time:
+      name: End time
+      description: Required only when charge_type is startEnd.
+      selector:
+        time:
+
+create_charging_schedule:
+  name: Create charging schedule
+  description: >
+    Create a recurring Toyota charging schedule. Toyota's acknowledgement
+    does not guarantee the vehicle has applied it; check the charging schedules
+    sensor before retrying.
+  fields:
+    device_id:
+      name: Vehicle
+      required: true
+      selector:
+        device:
+          integration: toyota
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:
+    charge_type:
+      name: Charging type
+      required: true
+      selector:
+        select:
+          options: [startOnly, startEnd]
+    days:
+      name: Weekdays
+      required: true
+      selector:
+        select:
+          multiple: true
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    start_time:
+      name: Start time
+      required: true
+      selector:
+        time:
+    end_time:
+      name: End time
+      description: Required for startEnd; omit for startOnly.
+      selector:
+        time:
+
+update_charging_schedule:
+  name: Update charging schedule
+  description: >
+    Replace a recurring Toyota schedule with the supplied complete settings.
+    Find its ID in the charging schedules sensor. Check the vehicle's
+    reported schedules before retrying a failed or uncertain request.
+  fields:
+    device_id:
+      name: Vehicle
+      required: true
+      selector:
+        device:
+          integration: toyota
+    schedule_id:
+      name: Schedule ID
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          step: 1
+          mode: box
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:
+    charge_type:
+      name: Charging type
+      required: true
+      selector:
+        select:
+          options: [startOnly, startEnd]
+    days:
+      name: Weekdays
+      required: true
+      selector:
+        select:
+          multiple: true
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    start_time:
+      name: Start time
+      required: true
+      selector:
+        time:
+    end_time:
+      name: End time
+      description: Required for startEnd; omit for startOnly.
+      selector:
+        time:
+
+delete_charging_schedule:
+  name: Delete charging schedule
+  description: >
+    Delete one recurring Toyota schedule by its ID from the charging
+    schedules sensor. Check the vehicle's reported schedules before retrying
+    a failed or uncertain request.
+  fields:
+    device_id:
+      name: Vehicle
+      required: true
+      selector:
+        device:
+          integration: toyota
+    schedule_id:
+      name: Schedule ID
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          step: 1
+          mode: box
+
 start_climate:
   name: Start climate
   description: >

@@ -245,7 +245,7 @@ class ToyotaDoorLock(ToyotaBaseEntity, LockEntity):
             # self.vehicle still belongs to the previous cycle here. Inspect the
             # incoming VIN-matched vehicle before the base class publishes it.
             incoming = vd["data"]
-            reported = _door_lock_state(incoming)
+            reported = _door_lock_state(incoming, self._state_attributes)
             moved = (
                 reported is not None
                 and self._telemetry_at_command is not None
@@ -299,7 +299,9 @@ class ToyotaDoorLock(ToyotaBaseEntity, LockEntity):
             generation = self._command_generation
             self._clear_assumption()
             self._assumed_locked = locked
-            self._telemetry_at_command = _door_lock_state(self.vehicle)
+            self._telemetry_at_command = _door_lock_state(
+                self.vehicle, self._state_attributes
+            )
             self._command_status_timestamp = _lock_timestamp(self.vehicle)
             # Toyota's status timestamp is commonly second-granular. Keep the
             # same precision here so a status reported in the command second

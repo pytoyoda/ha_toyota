@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from pytest_homeassistant.common import MockConfigEntry
 from pytoyoda.models.endpoints.command import CommandType
 
+from custom_components.toyota import lock
 from custom_components.toyota.const import DOMAIN
 from custom_components.toyota.lock import (
     _TRUNK_ATTRIBUTES,
@@ -132,3 +133,73 @@ async def test_trunk_commands(
     assert entity.assumed_state is True
     entity._async_request_status_refresh.assert_awaited_once()
     entity._clear_assumption()
+
+
+@pytest.mark.asyncio
+async def test_trunk_assumption_follows_rear_back_on_coordinator_update(hass) -> None:
+    """Only a rearBack change ends the trunk assumption, not a door change."""
+    vehicle = _trunk_vehicle()
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    vehicle.set_status(before, {"driver": "locked", "rearBack": "unlocked"})
+    coordinator = _coordinator(hass, [vehicle])
+    entity = ToyotaTrunkLock(
+        coordinator=coordinator,
+        entry_id="entry-id",
+        vehicle_index=0,
+        description=TRUNK_LOCK_DESCRIPTION,
+    )
+    entity.hass = hass
+    entity.async_write_ha_state = Mock()
+    entity._async_request_status_refresh = AsyncMock()
+
+    await entity.async_lock()
+    assert entity.assumed_state is True
+
+    # same Toyota timestamp, only a door moved: the trunk is still unconfirmed
+    vehicle.set_status(before, {"driver": "unlocked", "rearBack": "unlocked"})
+    entity._handle_coordinator_update()
+    assert entity.assumed_state is True
+    assert entity.is_locked is True
+
+    # same timestamp, rearBack moved: the trunk command is confirmed
+    vehicle.set_status(before, {"driver": "unlocked", "rearBack": "locked"})
+    entity._handle_coordinator_update()
+    assert entity.assumed_state is False
+    assert entity.is_locked is True
+
+
+@pytest.mark.asyncio
+async def test_trunk_never_reads_the_door_attributes(hass, monkeypatch) -> None:
+    """Every trunk read path passes the trunk attributes, never the door default."""
+    seen: list[tuple[str, ...]] = []
+    original = lock._reported_door_lock_states
+
+    def spy(doors, attributes=lock._DOOR_ATTRIBUTES):
+        seen.append(tuple(attributes))
+        return original(doors, attributes)
+
+    monkeypatch.setattr(lock, "_reported_door_lock_states", spy)
+
+    vehicle = _trunk_vehicle()
+    stamp = datetime.now(UTC) - timedelta(minutes=1)
+    vehicle.set_status(stamp, {"driver": "locked", "rearBack": "unlocked"})
+    entity = ToyotaTrunkLock(
+        coordinator=_coordinator(hass, [vehicle]),
+        entry_id="entry-id",
+        vehicle_index=0,
+        description=TRUNK_LOCK_DESCRIPTION,
+    )
+    entity.hass = hass
+    entity.async_write_ha_state = Mock()
+    entity._async_request_status_refresh = AsyncMock()
+
+    # plain state read, command (snapshot at command time), reconcile on update,
+    # and the state read while waiting for fresh telemetry
+    assert entity.is_locked is False
+    await entity.async_lock()
+    vehicle.set_status(stamp, {"driver": "locked", "rearBack": "locked"})
+    entity._handle_coordinator_update()
+    assert entity.is_locked is True
+
+    assert seen
+    assert set(seen) == {_TRUNK_ATTRIBUTES}

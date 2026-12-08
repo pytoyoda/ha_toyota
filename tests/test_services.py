@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -231,7 +231,10 @@ async def test_start_climate_handler(monkeypatch, resolve):
     hass = _hass({"e1": _coordinator([make_vehicle()])})
     resolve.update({"e1": [VIN]})
 
-    await services._handle_start_climate(hass, _call())
+    # A call without a device (e.g. a YAML target on the climate entity) fails
+    # instead of returning as if a start had been sent.
+    with pytest.raises(ServiceValidationError, match="device_id"):
+        await services._handle_start_climate(hass, _call())
     apply.assert_not_awaited()
 
     await services._handle_start_climate(

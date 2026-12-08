@@ -11,7 +11,7 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import SupportsResponse
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .charging_schedule import async_register_schedule_services
 from .charging_time import async_register_charging_time_service
@@ -189,6 +189,9 @@ async def _handle_refresh_electric_realtime_status(
 _START_CLIMATE_UNAVAILABLE = (
     "The Toyota vehicle is not available right now; no climate start was sent."
 )
+_START_CLIMATE_NO_DEVICE = (
+    "toyota.start_climate needs the car as device_id; no climate start was sent."
+)
 
 
 async def _apply_start_climate(
@@ -306,8 +309,9 @@ async def _handle_start_climate(hass: HomeAssistant, call: ServiceCall) -> None:
     """
     device_ids = _extract_device_ids(call)
     if not device_ids:
-        _LOGGER.warning("toyota.start_climate called with no device target")
-        return
+        # Without a device there is nothing to start; returning normally would
+        # look like success to a script targeting e.g. the climate entity.
+        raise ServiceValidationError(_START_CLIMATE_NO_DEVICE)
     _LOGGER.info("toyota.start_climate invoked for devices=%s", device_ids)
     seat_overrides = {
         seat_field: call.data[attr]

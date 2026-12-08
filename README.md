@@ -275,8 +275,9 @@ Service fields:
   (1 - 20); leave unset to use Toyota's default duration.
 
 `toyota.start_climate` fails (an error in the UI, and a stopped script or
-automation) when Toyota rejects the start, the request gets no answer, or the
-targeted vehicle isn't loaded. Every targeted vehicle is still tried first.
+automation) when Toyota rejects the start, the request gets no answer, the
+call names no vehicle as `device_id`, or the targeted vehicle isn't loaded.
+Every targeted vehicle is still tried first.
 Add `continue_on_error: true` to the step if a script should carry on anyway.
 Toyota accepting a start is not the car confirming it: the climate entity
 shows the start once the car reports it, which can take 20-45 seconds when

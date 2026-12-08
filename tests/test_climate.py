@@ -355,6 +355,23 @@ def test_extra_state_attributes_none_without_settings(hass) -> None:
     assert entity.extra_state_attributes is None
 
 
+@pytest.mark.parametrize("status", ["stopped", "starting", "running", "stopping"])
+def test_extra_state_attributes_expose_the_backend_status(hass, status) -> None:
+    """The raw backend state tells a pending start from a running climate."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status=status),
+    )
+    entity = _entity(hass, vehicle)
+    assert entity.extra_state_attributes["remote_status"] == status
+
+
+def test_backend_status_is_shown_before_the_settings_read(hass) -> None:
+    """The status attribute does not wait for a climate_settings read."""
+    entity = _entity(hass, _Vehicle(climate_status=_climate_status(status="starting")))
+    assert entity.extra_state_attributes == {"remote_status": "starting"}
+
+
 # --- preset mode / temperature setters -----------------------------------
 
 

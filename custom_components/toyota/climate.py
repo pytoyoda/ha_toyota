@@ -395,12 +395,19 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
         independently controllable via ``select.*_seat_heater`` and
         ``switch.*_steering_wheel_heater`` entities (see select.py/switch.py).
         """
+        attrs: dict[str, Any] = {}
+        # The backend's own state (stopped/starting/running/stopping). The HVAC
+        # mode folds starting and running into "on", but a start the car never
+        # confirms sits in "starting" until Toyota drops it (about 2 minutes)
+        # and falls back to "stopped"; only "running" means the car is heating.
+        status = getattr(getattr(self.vehicle, "climate_status", None), "status", None)
+        if status is not None:
+            attrs["remote_status"] = status
         settings = getattr(self.vehicle, "climate_settings", None)
         if settings is None:
-            return None
+            return attrs or None
         heating = settings.heating_options
         seats = settings.seat_options
-        attrs: dict[str, Any] = {}
         if heating is not None:
             attrs["steering_heater"] = heating.steering_heater
         if seats is not None:

@@ -130,9 +130,9 @@ show as locked.
 
 ### Climate
 
-| <div style="width:250px">Name</div> | Description                                                                                           |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `climate.<you_car_alias>_climate`   | Remote climate control. Only created for vehicles that report climate/remote-engine-start capability. |
+| <div style="width:250px">Name</div> | Description                                                                                                                                                                                                                                                                                              |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `climate.<you_car_alias>_climate`   | Remote climate control. Only created for vehicles that report climate/remote-engine-start capability. The `remote_status` attribute is Toyota's own state (`stopped` / `starting` / `running` / `stopping`): the HVAC mode shows `starting` as on, but only `running` means the car confirmed the start. |
 
 Supports `off`/`heat_cool` HVAC modes, target temperature (18-29 °C), and a
 preset mode for the front/rear defroster (`none` / `front_defrost` /

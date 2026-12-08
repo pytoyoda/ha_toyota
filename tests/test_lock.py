@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.entity_component import EntityComponent
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from pytest_homeassistant.common import MockConfigEntry
 from pytoyoda.models.endpoints.common import StatusModel
@@ -398,21 +399,21 @@ async def test_status_freshness_rules(hass) -> None:
     entity = _entity(hass, vehicle)
     now = datetime.now(UTC).replace(microsecond=0)
 
-    assert entity._status_is_new_since_command() is False  # no timestamp
+    assert entity._status_is_new_since_command(vehicle) is False  # no timestamp
 
     vehicle.set_status(now, {"driver": "locked"})
-    assert entity._status_is_new_since_command() is False  # no reference
+    assert entity._status_is_new_since_command(vehicle) is False  # no reference
 
     entity._command_status_timestamp = now
-    assert entity._status_is_new_since_command() is False
+    assert entity._status_is_new_since_command(vehicle) is False
     entity._command_status_timestamp = now - timedelta(minutes=1)
-    assert entity._status_is_new_since_command() is True
+    assert entity._status_is_new_since_command(vehicle) is True
 
     entity._command_status_timestamp = None
     entity._command_started_at = now + timedelta(minutes=1)
-    assert entity._status_is_new_since_command() is False
+    assert entity._status_is_new_since_command(vehicle) is False
     entity._command_started_at = now
-    assert entity._status_is_new_since_command() is True
+    assert entity._status_is_new_since_command(vehicle) is True
 
 
 async def test_status_refresh_service(hass) -> None:
@@ -437,3 +438,161 @@ async def test_status_refresh_service(hass) -> None:
     await hass.async_block_till_done()
     handler.assert_awaited_once()
     assert handler.await_args.args[0].data == {"device_id": [device.id]}
+
+
+async def _publish_to_hass(entity: ToyotaDoorLock) -> None:
+    """Exercise HA's real state writer rather than only checking properties."""
+    entity.entity_id = "lock.test_car"
+    del entity.async_write_ha_state
+    # This test platform exercises state publication, not device registration.
+    entity._attr_device_info = None
+    component = EntityComponent(Mock(), "lock", entity.hass)
+    await component.async_add_entities([entity])
+
+
+@pytest.mark.parametrize("locked", [True, False])
+async def test_new_contradictory_report_is_published_immediately(hass, locked):
+    """The first incoming report must replace the optimistic HA state."""
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    reported = "unlocked" if locked else "locked"
+    vehicle = _Vehicle(capabilities={"extended": True})
+    vehicle.set_status(before, {"driver": reported})
+    entity = _entity(hass, vehicle)
+    await _publish_to_hass(entity)
+    await (entity.async_lock() if locked else entity.async_unlock())
+    assert hass.states.get(entity.entity_id).state == (
+        "locked" if locked else "unlocked"
+    )
+
+    incoming = _Vehicle(capabilities={"extended": True})
+    incoming.set_status(before + timedelta(seconds=1), {"driver": reported})
+    entity.coordinator.data = [{**entity.coordinator.data[0], "data": incoming}]
+    entity._handle_coordinator_update()
+
+    state = hass.states.get(entity.entity_id)
+    assert state.state == reported
+    assert not state.attributes.get("assumed_state", False)
+    assert entity._cancel_assumption is None
+
+
+@pytest.mark.parametrize("expired", [False, True])
+@pytest.mark.parametrize("locked", [True, False])
+@pytest.mark.parametrize("timestamped", [False, True])
+async def test_changed_report_without_new_timestamp_confirms_command(
+    hass, locked, expired, timestamped
+):
+    """Actual lock-state movement supersedes the assumption, even after expiry."""
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    vehicle = _Vehicle(capabilities={"extended": True})
+    vehicle.set_status(before, {"driver": "unlocked" if locked else "locked"})
+    if not timestamped:
+        vehicle._endpoint_data["status"].payload.last_update_timestamp = None
+    entity = _entity(hass, vehicle)
+    await _publish_to_hass(entity)
+    await (entity.async_lock() if locked else entity.async_unlock())
+    if expired:
+        entity._expire_assumption(datetime.now(UTC), entity._command_generation)
+        assert hass.states.get(entity.entity_id).state == "unknown"
+
+    incoming = _Vehicle(capabilities={"extended": True})
+    incoming.set_status(before, {"driver": "locked" if locked else "unlocked"})
+    if not timestamped:
+        incoming._endpoint_data["status"].payload.last_update_timestamp = None
+    entity.coordinator.data = [{**entity.coordinator.data[0], "data": incoming}]
+    entity._handle_coordinator_update()
+
+    state = hass.states.get(entity.entity_id)
+    assert state.state == ("locked" if locked else "unlocked")
+    assert not state.attributes.get("assumed_state", False)
+    assert entity._requires_fresh_status is False
+
+
+@pytest.mark.parametrize(
+    "initial,incoming_state",
+    [("unlocked", "unlocked"), ("unlocked", None), (None, "locked")],
+)
+async def test_unchanged_or_unknown_report_keeps_assumption(
+    hass, initial, incoming_state
+):
+    """Neither a fetch nor an unknown-to-known transition proves lock movement."""
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    vehicle = _Vehicle(capabilities={"extended": True})
+    vehicle.set_status(before, {"driver": initial})
+    entity = _entity(hass, vehicle)
+    await _publish_to_hass(entity)
+    await entity.async_lock()
+    incoming = _Vehicle(capabilities={"extended": True})
+    incoming.set_status(before, {"driver": incoming_state})
+    entity.coordinator.data = [{**entity.coordinator.data[0], "data": incoming}]
+    entity._handle_coordinator_update()
+    state = hass.states.get(entity.entity_id)
+    assert state.state == "locked"
+    assert state.attributes["assumed_state"] is True
+    entity._clear_assumption()
+
+
+@pytest.mark.parametrize("newer", [True, False])
+async def test_change_between_poll_and_command_matching_the_baseline(hass, newer):
+    """The car was unlocked by key after the last poll, then locked from HA.
+
+    The baseline is the polled "locked", so the first report ("locked" again)
+    shows no movement. A newer report timestamp still confirms the command;
+    without one the assumption is kept until it expires, and the entity then
+    reads unknown rather than republishing the pre-command poll, until a
+    report newer than the command arrives.
+    """
+    polled = datetime.now(UTC) - timedelta(minutes=5)
+    vehicle = _Vehicle(capabilities={"extended": True})
+    vehicle.set_status(polled, {"driver": "locked"})
+    entity = _entity(hass, vehicle)
+    await _publish_to_hass(entity)
+    await entity.async_lock()
+
+    incoming = _Vehicle(capabilities={"extended": True})
+    reported_at = datetime.now(UTC) + timedelta(seconds=5) if newer else polled
+    incoming.set_status(reported_at, {"driver": "locked"})
+    entity.coordinator.data = [{**entity.coordinator.data[0], "data": incoming}]
+    entity._handle_coordinator_update()
+
+    state = hass.states.get(entity.entity_id)
+    assert state.state == "locked"
+    assert bool(state.attributes.get("assumed_state", False)) is not newer
+    if not newer:
+        entity._expire_assumption(datetime.now(UTC), entity._command_generation)
+        state = hass.states.get(entity.entity_id)
+        assert state.state == "unknown"
+        assert not state.attributes.get("assumed_state", False)
+        entity._clear_assumption()
+
+
+@pytest.mark.parametrize("missing", [False, True])
+async def test_reconciliation_uses_only_matching_vin(hass, missing):
+    """Another car's newer status must not clear this car's assumption."""
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    vehicle = _Vehicle(capabilities={"extended": True})
+    vehicle.set_status(before, {"driver": "unlocked"})
+    entity = _entity(hass, vehicle)
+    await _publish_to_hass(entity)
+    await entity.async_lock()
+    other = _Vehicle(capabilities={"extended": True})
+    other.vin = "JTDBR32E720000002"
+    other.set_status(before + timedelta(seconds=1), {"driver": "locked"})
+    original = entity.coordinator.data[0]
+    entity.coordinator.data = [{**original, "data": other}]
+    if not missing:
+        entity.coordinator.data.append(original)
+    entity._handle_coordinator_update()
+    assert entity.assumed_state is True
+    assert hass.states.get(entity.entity_id).state == (
+        "unavailable" if missing else "locked"
+    )
+    # Our car returns in a different position with a newer contradictory report.
+    incoming = _Vehicle(capabilities={"extended": True})
+    incoming.set_status(before + timedelta(seconds=1), {"driver": "unlocked"})
+    entity.coordinator.data = [
+        {**original, "data": other},
+        {**original, "data": incoming},
+    ]
+    entity._handle_coordinator_update()
+    assert hass.states.get(entity.entity_id).state == "unlocked"
+    assert not hass.states.get(entity.entity_id).attributes.get("assumed_state", False)

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -171,56 +172,69 @@ async def test_refresh_electric_status_handler(resolve):
 
 
 @pytest.mark.asyncio
-async def test_apply_start_climate_passes_fields_and_swallows_errors(
+async def test_apply_start_climate_passes_fields_and_returns_failures(
     monkeypatch, caplog
 ):
     apply = AsyncMock()
     monkeypatch.setattr(
         "custom_components.toyota.climate.async_apply_climate_settings", apply
     )
+    hass = _hass()
     vehicle = make_vehicle()
     call = _call(steering_heater=True, front_defroster=False, temperature=21)
-    await services._apply_start_climate(vehicle, call, {"driver_seat": "high"})
+    result = await services._apply_start_climate(
+        hass, "e1", vehicle, call, {"driver_seat": "high"}
+    )
+    assert result is None
     kwargs = apply.await_args.kwargs
     assert kwargs["steering_heater"] == "on"
     assert kwargs["front_defroster"] == "off"
     assert kwargs["rear_defogger"] is None
     assert kwargs["seat_overrides"] == {"driver_seat": "high"}
     assert kwargs["temperature"] == 21
+    assert kwargs["hass"] is hass
+    assert kwargs["entry_id"] == "e1"
 
     apply.side_effect = RuntimeError("boom")
-    await services._apply_start_climate(vehicle, _call(), {})
+    result = await services._apply_start_climate(hass, "e1", vehicle, _call(), {})
     assert "start_climate failed" in caplog.text
+    assert result is not None
+    assert "RuntimeError" in result
 
 
 @pytest.mark.asyncio
 async def test_apply_start_climate_to_entry(monkeypatch, caplog):
-    apply = AsyncMock()
+    apply = AsyncMock(return_value=None)
     monkeypatch.setattr(services, "_apply_start_climate", apply)
     hass = _hass()
 
-    await services._apply_start_climate_to_entry(
-        hass, _coordinator(None), [VIN], _call(), {}
+    failures = await services._apply_start_climate_to_entry(
+        hass, _coordinator(None), [VIN], _call(), {}, entry_id="e1"
     )
     apply.assert_not_awaited()
+    assert failures == [services._START_CLIMATE_UNAVAILABLE]
 
     coord = _coordinator([make_vehicle()])
-    await services._apply_start_climate_to_entry(
-        hass, coord, [VIN, "UNKNOWN"], _call(), {}
+    failures = await services._apply_start_climate_to_entry(
+        hass, coord, [VIN, "UNKNOWN"], _call(), {}, entry_id="e1"
     )
     apply.assert_awaited_once()
     assert "not in coordinator data" in caplog.text
+    assert failures == [services._START_CLIMATE_UNAVAILABLE]
     hass.async_create_task.assert_called_once_with("refresh")
 
 
 @pytest.mark.asyncio
 async def test_start_climate_handler(monkeypatch, resolve):
-    apply = AsyncMock()
+    apply = AsyncMock(return_value=[])
     monkeypatch.setattr(services, "_apply_start_climate_to_entry", apply)
     hass = _hass({"e1": _coordinator([make_vehicle()])})
-    resolve.update({"e1": [VIN], "e2": ["X"]})
+    resolve.update({"e1": [VIN]})
 
-    await services._handle_start_climate(hass, _call())
+    # A call without a device (e.g. a YAML target on the climate entity) fails
+    # instead of returning as if a start had been sent.
+    with pytest.raises(ServiceValidationError, match="device_id"):
+        await services._handle_start_climate(hass, _call())
     apply.assert_not_awaited()
 
     await services._handle_start_climate(
@@ -228,6 +242,18 @@ async def test_start_climate_handler(monkeypatch, resolve):
     )
     apply.assert_awaited_once()
     assert apply.await_args.args[4] == {"driver_seat": "high"}
+    assert apply.await_args.kwargs["entry_id"] == "e1"
+
+    # An entry with no loaded coordinator is reported, not silently skipped.
+    resolve.update({"e2": ["X"]})
+    with pytest.raises(HomeAssistantError, match="not available"):
+        await services._handle_start_climate(hass, _call(device_id="d1"))
+
+    # A vehicle's failure reason reaches the caller.
+    resolve.pop("e2")
+    apply.return_value = ["Car: Toyota did not accept"]
+    with pytest.raises(HomeAssistantError, match="Car: Toyota did not accept"):
+        await services._handle_start_climate(hass, _call(device_id="d1"))
 
 
 # ---------------------------------------------------------------------------

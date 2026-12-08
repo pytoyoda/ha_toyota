@@ -531,6 +531,40 @@ async def test_unchanged_or_unknown_report_keeps_assumption(
     entity._clear_assumption()
 
 
+@pytest.mark.parametrize("newer", [True, False])
+async def test_change_between_poll_and_command_matching_the_baseline(hass, newer):
+    """The car was unlocked by key after the last poll, then locked from HA.
+
+    The baseline is the polled "locked", so the first report ("locked" again)
+    shows no movement. A newer report timestamp still confirms the command;
+    without one the assumption is kept until it expires, and the entity then
+    reads unknown rather than republishing the pre-command poll, until a
+    report newer than the command arrives.
+    """
+    polled = datetime.now(UTC) - timedelta(minutes=5)
+    vehicle = _Vehicle(capabilities={"extended": True})
+    vehicle.set_status(polled, {"driver": "locked"})
+    entity = _entity(hass, vehicle)
+    await _publish_to_hass(entity)
+    await entity.async_lock()
+
+    incoming = _Vehicle(capabilities={"extended": True})
+    reported_at = datetime.now(UTC) + timedelta(seconds=5) if newer else polled
+    incoming.set_status(reported_at, {"driver": "locked"})
+    entity.coordinator.data = [{**entity.coordinator.data[0], "data": incoming}]
+    entity._handle_coordinator_update()
+
+    state = hass.states.get(entity.entity_id)
+    assert state.state == "locked"
+    assert bool(state.attributes.get("assumed_state", False)) is not newer
+    if not newer:
+        entity._expire_assumption(datetime.now(UTC), entity._command_generation)
+        state = hass.states.get(entity.entity_id)
+        assert state.state == "unknown"
+        assert not state.attributes.get("assumed_state", False)
+        entity._clear_assumption()
+
+
 @pytest.mark.parametrize("missing", [False, True])
 async def test_reconciliation_uses_only_matching_vin(hass, missing):
     """Another car's newer status must not clear this car's assumption."""

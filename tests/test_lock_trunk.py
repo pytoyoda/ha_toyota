@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -132,3 +132,36 @@ async def test_trunk_commands(
     assert entity.assumed_state is True
     entity._async_request_status_refresh.assert_awaited_once()
     entity._clear_assumption()
+
+
+@pytest.mark.asyncio
+async def test_trunk_assumption_follows_rear_back_on_coordinator_update(hass) -> None:
+    """Only a rearBack change ends the trunk assumption, not a door change."""
+    vehicle = _trunk_vehicle()
+    before = datetime.now(UTC) - timedelta(minutes=1)
+    vehicle.set_status(before, {"driver": "locked", "rearBack": "unlocked"})
+    coordinator = _coordinator(hass, [vehicle])
+    entity = ToyotaTrunkLock(
+        coordinator=coordinator,
+        entry_id="entry-id",
+        vehicle_index=0,
+        description=TRUNK_LOCK_DESCRIPTION,
+    )
+    entity.hass = hass
+    entity.async_write_ha_state = Mock()
+    entity._async_request_status_refresh = AsyncMock()
+
+    await entity.async_lock()
+    assert entity.assumed_state is True
+
+    # same Toyota timestamp, only a door moved: the trunk is still unconfirmed
+    vehicle.set_status(before, {"driver": "unlocked", "rearBack": "unlocked"})
+    entity._handle_coordinator_update()
+    assert entity.assumed_state is True
+    assert entity.is_locked is True
+
+    # same timestamp, rearBack moved: the trunk command is confirmed
+    vehicle.set_status(before, {"driver": "unlocked", "rearBack": "locked"})
+    entity._handle_coordinator_update()
+    assert entity.assumed_state is False
+    assert entity.is_locked is True

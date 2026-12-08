@@ -2123,14 +2123,14 @@ habluetooth = ">=4.0"
 
 [[package]]
 name = "homeassistant"
-version = "2026.12.0"
+version = "2026.12.1"
 description = "Open-source home automation platform running on Python 3."
 optional = false
 python-versions = ">=3.14.2"
 groups = ["main", "dev"]
 files = [
-    {file = "homeassistant-2026.12.0-py3-none-any.whl", hash = "sha256:e7ed81f2a9e6176b7258ba1866291a6577a9dc1ae44ce191d6be512fe2dc232c"},
-    {file = "homeassistant-2026.12.0.tar.gz", hash = "sha256:6d43f624e72ece375d844c640a4f8e1a15869f29f65215f2b7503ba7043249df"},
+    {file = "homeassistant-2026.12.1-py3-none-any.whl", hash = "sha256:05dde7e9b32bf022b8d15046034fd0b62e8b452205667a07be8d1b1df0541b1c"},
+    {file = "homeassistant-2026.12.1.tar.gz", hash = "sha256:4400357b9aef67d2f62a9dd3fac6527eac250f831ee2dfbad6036b27cefaab4a"},
 ]
 
 [package.dependencies]
@@ -4388,20 +4388,20 @@ pytest = ">=3.6"
 
 [[package]]
 name = "pytest-homeassistant"
-version = "2026.12.0"
+version = "2026.12.1"
 description = "Pytest fixtures and test helpers for Home Assistant."
 optional = false
 python-versions = ">=3.14.2"
 groups = ["dev"]
 files = [
-    {file = "pytest_homeassistant-2026.12.0-py3-none-any.whl", hash = "sha256:29a6eb9b72a95b5e6b5ac13941194a44d27b283190ae904eb8ac2be5dacfb2ea"},
-    {file = "pytest_homeassistant-2026.12.0.tar.gz", hash = "sha256:308e6f8fa6efbbba1dcd4d6775db8b99b78e77abb56ee298645865bd022bfee6"},
+    {file = "pytest_homeassistant-2026.12.1-py3-none-any.whl", hash = "sha256:aef10aef19c5e2418bd72e4e4a7d2f00ed68b760d79d4ee10d95b2ffdad8155d"},
+    {file = "pytest_homeassistant-2026.12.1.tar.gz", hash = "sha256:253eaf3f68955cd613aafa8242cf8ff9e71003a58e74562a5d3e3b613d8ea3e9"},
 ]
 
 [package.dependencies]
 bleak-retry-connector = "4.7.1"
 freezegun = "1.5.5"
-homeassistant = "2026.12.0"
+homeassistant = "2026.12.1"
 paho-mqtt = "2.1.0"
 pytest = "9.2.0"
 pytest-aiohttp = "1.1.1"
@@ -4415,7 +4415,7 @@ syrupy = "7.0.2"
 
 [package.extras]
 bluetooth = ["aiohasupervisor (==0.11.0)", "aiousbwatcher (==1.1.2)", "bluetooth-adapters (==2.4.0)", "bluetooth-auto-recovery (==1.6.4)", "bluetooth-data-tools (==1.29.24)", "habluetooth (==7.2.1)", "serialx (==1.15.1)"]
-infrared = ["infrared-protocols (==10.8.0)"]
+infrared = ["infrared-protocols (==10.9.0)"]
 radio-frequency = ["rf-protocols (==4.3.0)"]
 
 [[package]]
@@ -5787,4 +5787,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.14.2,<3.15"
-content-hash = "e10ebc9566767d6226fb9bf8f1d900e97c1340f15063536f6e38dde3d0559bca"
+content-hash = "b53b88b559070a5438f31bfb5e01085ec5636885525056dad6fc8f1f6ab7df63"

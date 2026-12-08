@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Latausaikataulut"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Seuraavan ajastetun latauksen alku"
+      },
       "remaining_charge_time": {
         "name": "Jäljellä oleva latausaika"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Soita äänimerkki"
+      },
+      "charge_now": {
+        "name": "Lataa nyt"
+      },
+      "hazard_lights": {
+        "name": "Varoitusvilkut"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Ohjauspyörän lämmitin"
-      },
-      "hazard_lights": {
-        "name": "Varoitusvilkut"
       }
     }
   }

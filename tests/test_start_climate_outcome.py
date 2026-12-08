@@ -15,7 +15,7 @@ import httpx
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.toyota import _async_register_climate_services
+from custom_components.toyota.services import _register_climate_services
 from custom_components.toyota.climate import async_apply_climate_settings
 from custom_components.toyota.const import DOMAIN
 from tests.test_seat_steering_controls import (
@@ -122,11 +122,11 @@ async def _call_service(
     coordinator.data += [{"data": v} for v in rest]
     coordinator.async_request_refresh = AsyncMock()
     hass.data[DOMAIN]["entry-id_diag"] = {}
-    await _async_register_climate_services(hass)
+    _register_climate_services(hass)
     if targets is None:
         targets = {"entry-id": [v.vin for v in vehicles]}
     with patch(
-        "custom_components.toyota._resolve_devices_to_vins_per_entry",
+        "custom_components.toyota.services._resolve_devices_to_vins_per_entry",
         return_value=targets,
     ):
         await hass.services.async_call(
@@ -192,3 +192,21 @@ async def test_service_raises_when_vehicle_is_missing_from_data(hass) -> None:
     """A VIN the coordinator has no data for is a failure, not a skip."""
     with pytest.raises(HomeAssistantError, match="not available"):
         await _call_service(hass, [_vehicle()], targets={"entry-id": [VIN_B]})
+
+
+async def test_unexpected_failure_keeps_its_traceback(hass, caplog) -> None:
+    """An unexpected error is logged with its traceback; a rejection is not."""
+    broken = _vehicle()
+    broken.set_climate.side_effect = RuntimeError("boom")
+    with pytest.raises(HomeAssistantError, match="RuntimeError"):
+        await _call_service(hass, [broken])
+    unexpected = [r for r in caplog.records if "failed for vin" in r.getMessage()]
+    assert unexpected
+    assert unexpected[-1].exc_info is not None
+
+    caplog.clear()
+    with pytest.raises(HomeAssistantError):
+        await _call_service(hass, [_vehicle(rejected=True)])
+    rejected = [r for r in caplog.records if "rejected for vin" in r.getMessage()]
+    assert rejected
+    assert rejected[-1].exc_info is None

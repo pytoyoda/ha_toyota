@@ -10,7 +10,7 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from pytoyoda.models.endpoints.common import StatusModel
 from pytoyoda.models.endpoints.status import RemoteStatusResponseModel
 from pytoyoda.models.lock_status import LockStatus
@@ -356,3 +356,84 @@ async def test_lock_uses_existing_vehicle_wake_service(hass) -> None:
 
     assert calls == [{"device_id": [device.id]}]
     entity._clear_assumption()
+
+
+def test_door_lock_state_without_usable_payload() -> None:
+    """Missing, malformed or lock-less door payloads read as unknown."""
+    vehicle = _Vehicle()
+    vehicle._endpoint_data = "not a dict"  # type: ignore[assignment]
+    assert _door_lock_state(vehicle) is None
+
+    vehicle = _Vehicle()
+    assert _door_lock_state(vehicle) is None
+
+    vehicle.set_status(datetime.now(UTC), {})
+    assert _door_lock_state(vehicle) is None
+
+
+def test_lock_timestamp_normalisation() -> None:
+    """Naive timestamps are treated as UTC, non-datetimes are ignored."""
+    from custom_components.toyota import lock as lock_module
+
+    naive = datetime(2026, 1, 1, 12, 0)
+    aware = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    for value, expected in ((naive, aware), (aware, aware), ("x", None)):
+        vehicle = SimpleNamespace(lock_status=SimpleNamespace(last_updated=value))
+        assert lock_module._lock_timestamp(vehicle) == expected
+    assert lock_module._lock_timestamp(SimpleNamespace()) is None
+
+
+async def test_icon_follows_state(hass) -> None:
+    """The icon switches to the open lock only when explicitly unlocked."""
+    entity = _entity(hass, _Vehicle(capabilities={"extended": True}))
+    entity._assumed_locked = False
+    assert entity.icon == "mdi:car-door-lock-open"
+    entity._assumed_locked = True
+    assert entity.icon == "mdi:car-door-lock"
+
+
+async def test_status_freshness_rules(hass) -> None:
+    """A status counts as new only relative to the command's reference point."""
+    vehicle = _Vehicle(capabilities={"extended": True})
+    entity = _entity(hass, vehicle)
+    now = datetime.now(UTC).replace(microsecond=0)
+
+    assert entity._status_is_new_since_command() is False  # no timestamp
+
+    vehicle.set_status(now, {"driver": "locked"})
+    assert entity._status_is_new_since_command() is False  # no reference
+
+    entity._command_status_timestamp = now
+    assert entity._status_is_new_since_command() is False
+    entity._command_status_timestamp = now - timedelta(minutes=1)
+    assert entity._status_is_new_since_command() is True
+
+    entity._command_status_timestamp = None
+    entity._command_started_at = now + timedelta(minutes=1)
+    assert entity._status_is_new_since_command() is False
+    entity._command_started_at = now
+    assert entity._status_is_new_since_command() is True
+
+
+async def test_status_refresh_service(hass) -> None:
+    """The lock asks the per-device wake service, or skips when unregistered."""
+    vehicle = _Vehicle(capabilities={"extended": True})
+    entity = _entity(hass, vehicle)
+    entity._async_request_status_refresh = (
+        ToyotaDoorLock._async_request_status_refresh.__get__(entity)
+    )
+    handler = AsyncMock()
+    hass.services.async_register(DOMAIN, "refresh_vehicle_status", handler)
+
+    await entity._async_request_status_refresh()
+    await hass.async_block_till_done()
+    handler.assert_not_awaited()
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, vehicle.vin)}
+    )
+    await entity._async_request_status_refresh()
+    await hass.async_block_till_done()
+    handler.assert_awaited_once()
+    assert handler.await_args.args[0].data == {"device_id": [device.id]}

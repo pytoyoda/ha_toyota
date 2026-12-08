@@ -113,6 +113,12 @@
           }
         }
       },
+      "charging_schedules": {
+        "name": "Графици за зареждане"
+      },
+      "next_scheduled_charging_start": {
+        "name": "Следващо планирано начало на зареждането"
+      },
       "remaining_charge_time": {
         "name": "Оставащо време за зареждане"
       },
@@ -183,6 +189,12 @@
       },
       "sound_buzzer": {
         "name": "Звуков сигнал"
+      },
+      "charge_now": {
+        "name": "Зареждане сега"
+      },
+      "hazard_lights": {
+        "name": "Аварийни светлини"
       }
     },
     "binary_sensor": {
@@ -294,9 +306,6 @@
     "switch": {
       "steering_heater": {
         "name": "Отопление на волана"
-      },
-      "hazard_lights": {
-        "name": "Аварийни светлини"
       }
     }
   }

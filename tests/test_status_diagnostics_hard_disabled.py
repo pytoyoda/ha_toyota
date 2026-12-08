@@ -19,7 +19,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 from pytoyoda.models.endpoints.vehicle_guid import VehicleGuidModel
 from pytoyoda.models.vehicle import Vehicle
 
@@ -118,9 +118,7 @@ async def _noop_summary(self):
 
 def _setup_common_mocks(hass, monkeypatch) -> None:
     monkeypatch.setattr("custom_components.toyota.MyT", _fake_client_factory())
-    monkeypatch.setattr(
-        "custom_components.toyota._async_register_services", AsyncMock()
-    )
+    monkeypatch.setattr("custom_components.toyota.async_register_services", AsyncMock())
     monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", AsyncMock())
     monkeypatch.setattr(Vehicle, "update", _update_sets_status_on_only)
     monkeypatch.setattr(Vehicle, "get_current_day_summary", _noop_summary)

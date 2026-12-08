@@ -899,18 +899,18 @@ docs = ["Sphinx (>=5,<9)", "myst-parser (>=0.18,<4.1)", "sphinx-rtd-theme (>=1,<
 
 [[package]]
 name = "boto3"
-version = "1.44.19"
+version = "1.44.20"
 description = "The AWS SDK for Python (Boto3)"
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "dev"]
 files = [
-    {file = "boto3-1.44.19-py3-none-any.whl", hash = "sha256:44a0df026f03730a3b075c0aa21262d2d8361d1457d6d9c86a038548f7e4b537"},
-    {file = "boto3-1.44.19.tar.gz", hash = "sha256:34e1d0fd923c25435c95131e9c2da4bef1c937d2fe2655d59f200601ab53f3fd"},
+    {file = "boto3-1.44.20-py3-none-any.whl", hash = "sha256:265f2d884f19486b4f809183a9d8a495b4f0559b4274bbc05b34466acea50274"},
+    {file = "boto3-1.44.20.tar.gz", hash = "sha256:9260343800506e8b75026cc2f247f1197bbb47784733eb95f08d1a9bd640c0c2"},
 ]
 
 [package.dependencies]
-botocore = ">=1.44.19,<1.45.0"
+botocore = ">=1.44.20,<1.45.0"
 jmespath = ">=0.7.1,<2.0.0"
 s3transfer = ">=0.19.0,<0.20.0"
 
@@ -919,14 +919,14 @@ crt = ["botocore[crt] (>=1.21.0,<2.0a0)"]
 
 [[package]]
 name = "botocore"
-version = "1.44.19"
+version = "1.44.20"
 description = "Low-level, data-driven core of boto 3."
 optional = false
 python-versions = ">=3.10"
 groups = ["main", "dev"]
 files = [
-    {file = "botocore-1.44.19-py3-none-any.whl", hash = "sha256:9988f00452e58376f2836b27af8572747f14ac00a873b3f4132efeac9c0a12a0"},
-    {file = "botocore-1.44.19.tar.gz", hash = "sha256:52d58a57c30c460fd167c6548327636cb1c9f03e99a0a9194827589d5e843a57"},
+    {file = "botocore-1.44.20-py3-none-any.whl", hash = "sha256:666cf293158d80e7902cee3d1844c369a2e889e8d09f6cc1a67c93fa797b05f7"},
+    {file = "botocore-1.44.20.tar.gz", hash = "sha256:235761a20cf82233d67bc3fcc55b575701bc0d09dc67c4e890f336d3e44b955b"},
 ]
 
 [package.dependencies]
@@ -2081,28 +2081,28 @@ test = ["codespell (==2.4.3)", "freezegun (==1.5.5)", "mypy (==2.4.1)", "pre-com
 
 [[package]]
 name = "hishel"
-version = "2.0.0"
+version = "2.1.0"
 description = "Elegant HTTP Caching for Python"
 optional = false
 python-versions = ">=3.10"
 groups = ["main"]
 files = [
-    {file = "hishel-2.0.0-py3-none-any.whl", hash = "sha256:3e96613d05a13d08d4ee22621dff3aebcdffbe41472efc2b5d4d01d6bd254983"},
-    {file = "hishel-2.0.0.tar.gz", hash = "sha256:f043c88acf9b476fdbf203986253cd4e27e2468a3319b43c3946a641e1cb7696"},
+    {file = "hishel-2.1.0-py3-none-any.whl", hash = "sha256:4cd9d1666779aa31a4be7194e28db3e723778a9aab2be42cb9b7c4f5ef7fbe7b"},
+    {file = "hishel-2.1.0.tar.gz", hash = "sha256:78fac1794f96e7bb3b352b15e11183bbd9391097f0ecbf3522c74b96b62f0501"},
 ]
 
 [package.dependencies]
-anyio = {version = ">=4.14.2", optional = true, markers = "extra == \"httpx\""}
+anyio = {version = ">=4.16.0", optional = true, markers = "extra == \"httpx\""}
 anysqlite = {version = ">=0.0.5", optional = true, markers = "extra == \"httpx\""}
-httpx = {version = ">=0.28.1", optional = true, markers = "extra == \"httpx\""}
-msgpack = ">=1.2.2"
+httpx = {version = ">=0.29.0", optional = true, markers = "extra == \"httpx\""}
+msgpack = ">=1.2.4"
 typing-extensions = ">=4.16.0"
 
 [package.extras]
-async = ["anyio (>=4.14.2)", "anysqlite (>=0.0.5)"]
-fastapi = ["anyio (>=4.14.2)", "anysqlite (>=0.0.5)", "fastapi (>=0.141.1)"]
-httpx = ["anyio (>=4.14.2)", "anysqlite (>=0.0.5)", "httpx (>=0.28.1)"]
-httpx2 = ["anyio (>=4.9.0)", "anysqlite (>=0.0.5)", "httpx2 (>=2.9.1)"]
+async = ["anyio (>=4.16.0)", "anysqlite (>=0.0.5)"]
+fastapi = ["anyio (>=4.16.0)", "anysqlite (>=0.0.5)", "fastapi (>=0.162.5)"]
+httpx = ["anyio (>=4.16.0)", "anysqlite (>=0.0.5)", "httpx (>=0.29.0)"]
+httpx2 = ["anyio (>=4.16.0)", "anysqlite (>=0.0.5)", "httpx2 (>=2.14.0)"]
 redis = ["redis (>=8.1.0)"]
 requests = ["requests (>=2.34.2)"]
 

@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Portierslot"
+      },
+      "trunk_lock": {
+        "name": "Kofferbak"
       }
     },
     "select": {

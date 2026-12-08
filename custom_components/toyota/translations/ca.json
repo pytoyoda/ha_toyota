@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Pany de la porta"
+      },
+      "trunk_lock": {
+        "name": "Maleter"
       }
     },
     "select": {

@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Cerradura de puertas"
+      },
+      "trunk_lock": {
+        "name": "Maletero"
       }
     },
     "select": {

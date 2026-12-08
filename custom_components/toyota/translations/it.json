@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Blocco porte"
+      },
+      "trunk_lock": {
+        "name": "Bagagliaio"
       }
     },
     "select": {

@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Verrouillage des portes"
+      },
+      "trunk_lock": {
+        "name": "Coffre"
       }
     },
     "select": {

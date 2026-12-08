@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Ovilukko"
+      },
+      "trunk_lock": {
+        "name": "Tavaratila"
       }
     },
     "select": {

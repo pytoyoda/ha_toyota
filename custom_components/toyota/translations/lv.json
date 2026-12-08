@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Durvju slēdzene"
+      },
+      "trunk_lock": {
+        "name": "Bagāžnieks"
       }
     },
     "select": {

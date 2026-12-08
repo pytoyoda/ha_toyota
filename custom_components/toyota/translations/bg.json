@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Заключване на врата"
+      },
+      "trunk_lock": {
+        "name": "Багажник"
       }
     },
     "select": {

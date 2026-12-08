@@ -360,6 +360,33 @@ async def test_apply_rejects_more_than_five_schedules(hass, setup_actions):
     vehicle.create_charging_schedule.assert_not_awaited()
 
 
+async def test_apply_accepts_json_example_payload(hass, setup_actions, monkeypatch):
+    vehicle, _, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(charging_schedules=[])
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._schedule_notification_marker",
+        AsyncMock(return_value=set()),
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
+        AsyncMock(),
+    )
+    vehicle.refresh_electric_realtime_status = AsyncMock()
+    schedules = (
+        '[{"enabled":true,"days":["mon"],'
+        '"start_time":"22:00:00","end_time":"06:00:00"}]'
+    )
+
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_charging_schedules",
+        {"device_id": device_id, "schedules": schedules},
+        blocking=True,
+    )
+
+    vehicle.create_charging_schedule.assert_awaited_once()
+
+
 async def test_waits_for_new_matching_schedule_notification(monkeypatch):
     before = datetime.now(UTC)
     old = SimpleNamespace(

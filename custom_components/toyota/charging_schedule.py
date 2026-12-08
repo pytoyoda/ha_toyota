@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time
@@ -278,6 +279,12 @@ def _desired_schedules(
 ) -> tuple[dict[int, Mapping[str, Any]], list[Mapping[str, Any]]]:
     """Validate the complete desired schedule set."""
     raw = data.get("schedules")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError as err:
+            msg = "schedules must be valid JSON when supplied as a string"
+            raise HomeAssistantError(msg) from err
     if not isinstance(raw, list) or len(raw) > _MAX_SCHEDULES:
         msg = f"schedules must be a list containing at most {_MAX_SCHEDULES} items"
         raise HomeAssistantError(msg)

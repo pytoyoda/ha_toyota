@@ -338,5 +338,146 @@
         "name": "Kormánykerék fűtés"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Töltési idő beállítása",
+      "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+      "fields": {
+        "device_id": {
+          "name": "Jármű",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Hét napja",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Töltési típus",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Kezdési idő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Befejezési idő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Töltési ütemezés létrehozása",
+      "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+      "fields": {
+        "device_id": {
+          "name": "Jármű",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Engedélyezve",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Töltési típus",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Napok",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Kezdési idő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Befejezési idő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Töltési ütemezés frissítése",
+      "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+      "fields": {
+        "device_id": {
+          "name": "Jármű",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Ütemezésazonosító",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Engedélyezve",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Töltési típus",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Napok",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Kezdési idő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Befejezési idő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Töltési ütemezés törlése",
+      "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+      "fields": {
+        "device_id": {
+          "name": "Jármű",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Ütemezésazonosító",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Töltési ütemezések alkalmazása",
+      "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+      "fields": {
+        "entity_id": {
+          "name": "Ütemezésérzékelő",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Ütemezések",
+          "description": "A jármű ismétlődő töltési ütemezéseinek kezelése."
+        }
+      }
+    }
   }
 }

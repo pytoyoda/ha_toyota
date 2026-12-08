@@ -338,5 +338,146 @@
         "name": "Téitheoir an roth stiúrtha"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Socraigh am luchtaithe",
+      "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+      "fields": {
+        "device_id": {
+          "name": "Feithicil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Lá na seachtaine",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Cineál luchtaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Am tosaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Am críochnaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Cruthaigh sceideal luchtaithe",
+      "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+      "fields": {
+        "device_id": {
+          "name": "Feithicil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Cumasaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Cineál luchtaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Laethanta",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Am tosaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Am críochnaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Nuashonraigh sceideal luchtaithe",
+      "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+      "fields": {
+        "device_id": {
+          "name": "Feithicil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Aitheantas sceidil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Cumasaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Cineál luchtaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Laethanta",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Am tosaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Am críochnaithe",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Scrios sceideal luchtaithe",
+      "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+      "fields": {
+        "device_id": {
+          "name": "Feithicil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Aitheantas sceidil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Cuir sceidil luchtaithe i bhfeidhm",
+      "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+      "fields": {
+        "entity_id": {
+          "name": "Braiteoir sceidil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Sceidil",
+          "description": "Bainistigh sceidil luchtaithe athfhillteacha na feithicle."
+        }
+      }
+    }
   }
 }

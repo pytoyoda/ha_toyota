@@ -338,5 +338,146 @@
         "name": "Ogrevanje volana"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Nastavi čas polnjenja",
+      "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Dan v tednu",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Vrsta polnjenja",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Začetni čas",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Končni čas",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Ustvari načrt polnjenja",
+      "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Omogočeno",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Vrsta polnjenja",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dnevi",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Začetni čas",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Končni čas",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Posodobi načrt polnjenja",
+      "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID načrta",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Omogočeno",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Vrsta polnjenja",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dnevi",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Začetni čas",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Končni čas",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Izbriši načrt polnjenja",
+      "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID načrta",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Uporabi načrte polnjenja",
+      "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+      "fields": {
+        "entity_id": {
+          "name": "Senzor načrtov",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Načrti",
+          "description": "Upravljajte ponavljajoče se načrte polnjenja vozila."
+        }
+      }
+    }
   }
 }

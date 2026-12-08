@@ -338,5 +338,146 @@
         "name": "Ohrev volantu"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Nastaviť čas nabíjania",
+      "description": "Spravujte opakované plány nabíjania vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Deň v týždni",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Typ nabíjania",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Čas začiatku",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Čas konca",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Vytvoriť plán nabíjania",
+      "description": "Spravujte opakované plány nabíjania vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Zapnuté",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Typ nabíjania",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Čas začiatku",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Čas konca",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Aktualizovať plán nabíjania",
+      "description": "Spravujte opakované plány nabíjania vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID plánu",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Zapnuté",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Typ nabíjania",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Čas začiatku",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Čas konca",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Odstrániť plán nabíjania",
+      "description": "Spravujte opakované plány nabíjania vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID plánu",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Použiť plány nabíjania",
+      "description": "Spravujte opakované plány nabíjania vozidla.",
+      "fields": {
+        "entity_id": {
+          "name": "Senzor plánov",
+          "description": "Spravujte opakované plány nabíjania vozidla.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Plány",
+          "description": "Spravujte opakované plány nabíjania vozidla."
+        }
+      }
+    }
   }
 }

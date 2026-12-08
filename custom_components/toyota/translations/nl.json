@@ -338,5 +338,146 @@
         "name": "Stuurwielverwarming"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Laadtijd instellen",
+      "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+      "fields": {
+        "device_id": {
+          "name": "Voertuig",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Weekdag",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Laadtype",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Begintijd",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Eindtijd",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Laadschema maken",
+      "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+      "fields": {
+        "device_id": {
+          "name": "Voertuig",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Laadtype",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Begintijd",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Eindtijd",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Laadschema bijwerken",
+      "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+      "fields": {
+        "device_id": {
+          "name": "Voertuig",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Schema-ID",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Ingeschakeld",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Laadtype",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dagen",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Begintijd",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Eindtijd",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Laadschema verwijderen",
+      "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+      "fields": {
+        "device_id": {
+          "name": "Voertuig",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Schema-ID",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Laadschema’s toepassen",
+      "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+      "fields": {
+        "entity_id": {
+          "name": "Schemasensor",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Schema’s",
+          "description": "Beheer de terugkerende laadschema’s van het voertuig."
+        }
+      }
+    }
   }
 }

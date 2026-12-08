@@ -338,5 +338,146 @@
         "name": "Escalfador del volant"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Defineix l’hora de càrrega",
+      "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Dia de la setmana",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Tipus de càrrega",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Hora d’inici",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fi",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Crea un programa de càrrega",
+      "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Activat",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tipus de càrrega",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dies",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Hora d’inici",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fi",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Actualitza el programa de càrrega",
+      "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID del programa",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Activat",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tipus de càrrega",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dies",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Hora d’inici",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fi",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Suprimeix el programa de càrrega",
+      "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID del programa",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Aplica els programes de càrrega",
+      "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor de programes",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Programes",
+          "description": "Gestiona els programes recurrents de càrrega del vehicle."
+        }
+      }
+    }
   }
 }

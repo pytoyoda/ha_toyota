@@ -45,7 +45,7 @@ _ACTIONS = (
 )
 _MAX_SCHEDULES = 5
 _SCHEDULE_NOTIFICATION_TIMEOUT = 90
-_SCHEDULE_POLL_INTERVAL = 3
+_SCHEDULE_POLL_INTERVAL = 10
 _SCHEDULE_NOTIFICATION_CATEGORY = {
     "create_charging_schedule": "ChargingScheduleCreate",
     "update_charging_schedule": "ChargingScheduleUpdate",
@@ -68,6 +68,15 @@ class _ScheduleBatch:
     deletes: list[int]
     updates: list[Mapping[str, Any]]
     new: list[Mapping[str, Any]]
+    reported: Mapping[int, Mapping[str, Any]]
+
+
+@dataclass(frozen=True)
+class _ScheduleRollback:
+    reported: Mapping[int, Mapping[str, Any]]
+    updates: list[int]
+    deletes: list[int]
+    original_error: Exception
 
 
 def _schedule_time(value: object, field: str) -> ChargeTime:
@@ -76,9 +85,6 @@ def _schedule_time(value: object, field: str) -> ChargeTime:
     local_time = time.fromisoformat(value) if isinstance(value, str) else value
     if isinstance(local_time, time) and local_time.tzinfo is not None:
         msg = f"{field} must be a local time without a timezone"
-        raise HomeAssistantError(msg)
-    if local_time.minute % 5:
-        msg = f"{field} must use a five-minute step"
         raise HomeAssistantError(msg)
     return parsed
 
@@ -138,12 +144,13 @@ def _schedule_enabled(data: Mapping[str, Any]) -> bool:
 
 def _schedule_charge_type(data: Mapping[str, Any]) -> str:
     """Derive the charge type from whether an end time exists."""
-    charge_type = "startEnd" if data.get("end_time") is not None else "startOnly"
     requested_type = data.get("charge_type")
-    if requested_type is not None and requested_type != charge_type:
+    if requested_type is not None and requested_type not in ("startOnly", "startEnd"):
         msg = "charge_type must be startOnly or startEnd"
         raise HomeAssistantError(msg)
-    return charge_type
+    return requested_type or (
+        "startEnd" if data.get("end_time") is not None else "startOnly"
+    )
 
 
 def _schedule_window(
@@ -352,36 +359,42 @@ async def _apply_schedules(
     locks = hass.data[DOMAIN].setdefault("_charging_schedule_locks", {})
     lock = locks.setdefault((entry_id, vehicle.vin), asyncio.Lock())
     async with lock:
-        deletes, updates = _schedule_diff(desired, _reported_schedule_data(vehicle))
-        if not deletes and not updates and not new:
+        batch = _schedule_diff(desired, new, _reported_schedule_data(vehicle))
+        if not batch.deletes and not batch.updates and not batch.new:
             return
         try:
-            await _execute_schedule_batch(
-                hass,
-                entry_id,
-                vehicle,
-                _ScheduleBatch(deletes, updates, new),
-            )
+            await _execute_schedule_batch(hass, entry_id, vehicle, batch)
         finally:
             await coordinator.async_request_refresh()
 
 
 def _schedule_diff(
     desired: Mapping[int, Mapping[str, Any]],
+    new: list[Mapping[str, Any]],
     reported: Mapping[int, Mapping[str, Any]],
-) -> tuple[list[int], list[Mapping[str, Any]]]:
-    """Return deletes and updates needed to reach the desired schedule state."""
+) -> _ScheduleBatch:
+    """Reuse deleted IDs for additions before considering create/delete writes."""
     unknown = desired.keys() - reported.keys()
     if unknown:
         msg = f"Unknown schedule_id values: {sorted(unknown)}"
         raise HomeAssistantError(msg)
-    deletes = sorted(reported.keys() - desired.keys())
     updates = [
         item
         for schedule_id, item in desired.items()
         if _comparable_schedule(item) != _comparable_schedule(reported[schedule_id])
     ]
-    return deletes, updates
+    reusable_ids = sorted(reported.keys() - desired.keys())
+    reusable_count = min(len(reusable_ids), len(new))
+    for schedule_id, item in zip(
+        reusable_ids[:reusable_count], new[:reusable_count], strict=True
+    ):
+        updates.append({"schedule_id": schedule_id, **item})
+    return _ScheduleBatch(
+        reusable_ids[reusable_count:],
+        updates,
+        new[reusable_count:],
+        reported,
+    )
 
 
 async def _execute_schedule_batch(
@@ -391,19 +404,74 @@ async def _execute_schedule_batch(
     batch: _ScheduleBatch,
 ) -> None:
     """Execute schedule operations serially and finish with one status refresh."""
-    for schedule_id in batch.deletes:
-        await _write_and_wait(
+    completed_updates: list[int] = []
+    completed_deletes: list[int] = []
+    try:
+        for item in batch.updates:
+            await _write_and_wait(
+                hass, entry_id, vehicle, "update_charging_schedule", item
+            )
+            completed_updates.append(item["schedule_id"])
+        for item in batch.new:
+            await _write_and_wait(
+                hass, entry_id, vehicle, "create_charging_schedule", item
+            )
+        for schedule_id in batch.deletes:
+            await _write_and_wait(
+                hass,
+                entry_id,
+                vehicle,
+                "delete_charging_schedule",
+                {"schedule_id": schedule_id},
+            )
+            completed_deletes.append(schedule_id)
+    except Exception as err:
+        await _restore_schedule_writes(
             hass,
             entry_id,
             vehicle,
-            "delete_charging_schedule",
-            {"schedule_id": schedule_id},
+            _ScheduleRollback(
+                batch.reported,
+                completed_updates,
+                completed_deletes,
+                err,
+            ),
         )
-    for item in batch.updates:
-        await _write_and_wait(hass, entry_id, vehicle, "update_charging_schedule", item)
-    for item in batch.new:
-        await _write_and_wait(hass, entry_id, vehicle, "create_charging_schedule", item)
+        raise
     await vehicle.refresh_electric_realtime_status()
+
+
+async def _restore_schedule_writes(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    rollback: _ScheduleRollback,
+) -> None:
+    """Best-effort restore confirmed writes after a later batch failure."""
+    try:
+        for schedule_id in reversed(rollback.updates):
+            await _write_and_wait(
+                hass,
+                entry_id,
+                vehicle,
+                "update_charging_schedule",
+                rollback.reported[schedule_id],
+            )
+        for schedule_id in reversed(rollback.deletes):
+            await _write_and_wait(
+                hass,
+                entry_id,
+                vehicle,
+                "create_charging_schedule",
+                rollback.reported[schedule_id],
+            )
+        await vehicle.refresh_electric_realtime_status()
+    except HomeAssistantError as rollback_error:
+        msg = "Batch failed and Toyota could not restore the prior schedules"
+        raise HomeAssistantError(msg) from ExceptionGroup(
+            "schedule apply and rollback failed",
+            [rollback.original_error, rollback_error],
+        )
 
 
 async def _write_and_wait(

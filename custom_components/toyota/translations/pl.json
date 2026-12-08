@@ -338,5 +338,146 @@
         "name": "Ogrzewanie kierownicy"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Ustaw czas ładowania",
+      "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+      "fields": {
+        "device_id": {
+          "name": "Pojazd",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Dzień tygodnia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Typ ładowania",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Godzina rozpoczęcia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Godzina zakończenia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Utwórz harmonogram ładowania",
+      "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+      "fields": {
+        "device_id": {
+          "name": "Pojazd",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Włączony",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Typ ładowania",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Godzina rozpoczęcia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Godzina zakończenia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Zaktualizuj harmonogram ładowania",
+      "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+      "fields": {
+        "device_id": {
+          "name": "Pojazd",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID harmonogramu",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Włączony",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Typ ładowania",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dni",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Godzina rozpoczęcia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Godzina zakończenia",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Usuń harmonogram ładowania",
+      "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+      "fields": {
+        "device_id": {
+          "name": "Pojazd",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID harmonogramu",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Zastosuj harmonogramy ładowania",
+      "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor harmonogramów",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Harmonogramy",
+          "description": "Zarządzaj powtarzającymi się harmonogramami ładowania pojazdu."
+        }
+      }
+    }
   }
 }

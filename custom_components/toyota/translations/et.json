@@ -338,5 +338,146 @@
         "name": "Rooli soojendus"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Määra laadimisaeg",
+      "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+      "fields": {
+        "device_id": {
+          "name": "Sõiduk",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Nädalapäev",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Laadimise tüüp",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Algusaeg",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Lõpuaeg",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Loo laadimisgraafik",
+      "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+      "fields": {
+        "device_id": {
+          "name": "Sõiduk",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Lubatud",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Laadimise tüüp",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Päevad",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Algusaeg",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Lõpuaeg",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Uuenda laadimisgraafikut",
+      "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+      "fields": {
+        "device_id": {
+          "name": "Sõiduk",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Graafiku ID",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Lubatud",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Laadimise tüüp",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Päevad",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Algusaeg",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Lõpuaeg",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Kustuta laadimisgraafik",
+      "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+      "fields": {
+        "device_id": {
+          "name": "Sõiduk",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Graafiku ID",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Rakenda laadimisgraafikud",
+      "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+      "fields": {
+        "entity_id": {
+          "name": "Graafiku andur",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Graafikud",
+          "description": "Halda sõiduki korduvaid laadimisgraafikuid."
+        }
+      }
+    }
   }
 }

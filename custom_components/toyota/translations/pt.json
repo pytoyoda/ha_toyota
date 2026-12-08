@@ -338,5 +338,146 @@
         "name": "Aquecimento do volante"
       }
     }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Definir hora de carregamento",
+      "description": "Definir uma janela única para um dia selecionado.",
+      "fields": {
+        "device_id": {
+          "name": "Veículo",
+          "description": "Veículo a gerir.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Dia da semana",
+          "description": "Dia da janela única.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Tipo de carregamento",
+          "description": "Tipo; caso contrário, derivado da hora final.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Hora de início",
+          "description": "Hora local de início do carregamento.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fim",
+          "description": "Hora local opcional de fim do carregamento.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Criar programa de carregamento",
+      "description": "Criar um programa recorrente para o veículo.",
+      "fields": {
+        "device_id": {
+          "name": "Veículo",
+          "description": "Veículo a gerir.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Ativado",
+          "description": "Indica se o programa está ativado.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tipo de carregamento",
+          "description": "Tipo; caso contrário, derivado da hora final.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dias",
+          "description": "Dias em que o programa se aplica.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Hora de início",
+          "description": "Hora local de início do carregamento.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fim",
+          "description": "Hora local opcional de fim do carregamento.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Atualizar programa de carregamento",
+      "description": "Substituir um programa recorrente pelo ID.",
+      "fields": {
+        "device_id": {
+          "name": "Veículo",
+          "description": "Veículo a gerir.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID do programa",
+          "description": "ID do programa recorrente.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Ativado",
+          "description": "Indica se o programa está ativado.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tipo de carregamento",
+          "description": "Tipo; caso contrário, derivado da hora final.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dias",
+          "description": "Dias em que o programa se aplica.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Hora de início",
+          "description": "Hora local de início do carregamento.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fim",
+          "description": "Hora local opcional de fim do carregamento.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Eliminar programa de carregamento",
+      "description": "Eliminar um programa recorrente pelo ID.",
+      "fields": {
+        "device_id": {
+          "name": "Veículo",
+          "description": "Veículo a gerir.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID do programa",
+          "description": "ID do programa recorrente.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Aplicar programas de carregamento",
+      "description": "Aplicar o conjunto completo de programas pretendidos.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor dos programas de carregamento",
+          "description": "Sensor dos programas do veículo.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Programas",
+          "description": "Definições completas dos programas pretendidos."
+        }
+      }
+    }
   }
 }

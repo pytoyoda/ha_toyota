@@ -30,7 +30,7 @@ jobs:
       - name: "🚀 Run pytest with coverage"
         run: |
           set -o pipefail
-          poetry run pytest tests --junitxml=pytest.xml --cov-report=term-missing:skip-covered --cov=custom_components/toyota | tee pytest-coverage.txt
+          poetry run pytest tests --junitxml=pytest.xml --cov-report=term-missing:skip-covered --cov-report=xml --cov=custom_components/toyota | tee pytest-coverage.txt
       - name: "⬆️ Archive pytest junitxml results"
         uses: actions/upload-artifact@v7
         with:
@@ -43,6 +43,12 @@ jobs:
           name: pytest-coverage
           path: ./pytest-coverage.txt
           retention-days: 1
+      - name: "📊 Upload coverage to Codecov"
+        uses: "codecov/codecov-action@v7"
+        with:
+          files: ./coverage.xml
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
       - name: "⬆️ Archive PR number"
         if: github.event_name == 'pull_request'
         run: echo "${{ github.event.number }}" > pr_number.txt

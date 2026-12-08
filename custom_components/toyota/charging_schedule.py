@@ -278,32 +278,47 @@ def _desired_schedules(
     data: Mapping[str, Any],
 ) -> tuple[dict[int, Mapping[str, Any]], list[Mapping[str, Any]]]:
     """Validate the complete desired schedule set."""
-    raw = data.get("schedules")
-    if isinstance(raw, str):
-        try:
-            raw = json.loads(raw)
-        except json.JSONDecodeError as err:
-            msg = "schedules must be valid JSON when supplied as a string"
-            raise HomeAssistantError(msg) from err
-    if not isinstance(raw, list) or len(raw) > _MAX_SCHEDULES:
-        msg = f"schedules must be a list containing at most {_MAX_SCHEDULES} items"
-        raise HomeAssistantError(msg)
+    raw = _decode_schedule_list(data.get("schedules"))
     existing: dict[int, Mapping[str, Any]] = {}
     new: list[Mapping[str, Any]] = []
     for item in raw:
-        if not isinstance(item, Mapping):
-            msg = "Each schedule must be an object"
+        schedule = _validate_schedule_item(item)
+        schedule_id = schedule.get("schedule_id")
+        if schedule_id is None:
+            new.append(schedule)
+            continue
+        if schedule_id in existing:
+            msg = "schedule_id values must be unique"
             raise HomeAssistantError(msg)
-        _schedule_request(item)
-        if "schedule_id" in item:
-            schedule_id = _schedule_id(item)
-            if schedule_id in existing:
-                msg = "schedule_id values must be unique"
-                raise HomeAssistantError(msg)
-            existing[schedule_id] = item
-        else:
-            new.append(item)
+        existing[schedule_id] = schedule
     return existing, new
+
+
+def _decode_schedule_list(value: object) -> list[Any]:
+    """Decode and validate the desired schedule collection."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError as err:
+            msg = "schedules must be valid JSON when supplied as a string"
+            raise HomeAssistantError(msg) from err
+    if not isinstance(value, list) or len(value) > _MAX_SCHEDULES:
+        msg = f"schedules must be a list containing at most {_MAX_SCHEDULES} items"
+        raise HomeAssistantError(msg)
+    return value
+
+
+def _validate_schedule_item(item: object) -> Mapping[str, Any]:
+    """Validate one desired schedule and normalize its identifier."""
+    if not isinstance(item, Mapping):
+        msg = "Each schedule must be an object"
+        raise HomeAssistantError(msg)
+    _schedule_request(item)
+    if "schedule_id" not in item:
+        return item
+    schedule = dict(item)
+    schedule["schedule_id"] = _schedule_id(item)
+    return schedule
 
 
 def _comparable_schedule(data: Mapping[str, Any]) -> tuple[Any, ...]:

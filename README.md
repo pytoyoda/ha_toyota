@@ -2,7 +2,6 @@
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
 ![Version](https://img.shields.io/github/v/release/pytoyoda/ha_toyota)
 ![Downloads](https://img.shields.io/github/downloads/pytoyoda/ha_toyota/total)
-[![Code Coverage](https://img.shields.io/codecov/c/github/pytoyoda/ha_toyota?logo=codecov&logoColor=white)](https://app.codecov.io/github/pytoyoda/ha_toyota/)
 [![CodeQL](https://github.com/pytoyoda/ha_toyota/actions/workflows/codeql.yml/badge.svg)](https://github.com/pytoyoda/ha_toyota/actions/workflows/codeql.yml)
 
 <p align="center">

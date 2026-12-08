@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Blocare portieră"
+      },
+      "trunk_lock": {
+        "name": "Portbagaj"
       }
     },
     "select": {

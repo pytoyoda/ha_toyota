@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Ajtózár"
+      },
+      "trunk_lock": {
+        "name": "Csomagtartó"
       }
     },
     "select": {

@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Dörrlås"
+      },
+      "trunk_lock": {
+        "name": "Bagagelucka"
       }
     },
     "select": {

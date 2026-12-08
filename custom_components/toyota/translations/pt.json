@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Fecho de portas"
+      },
+      "trunk_lock": {
+        "name": "Bagageira"
       }
     },
     "select": {

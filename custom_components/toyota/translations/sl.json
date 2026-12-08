@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Zaklep vrat"
+      },
+      "trunk_lock": {
+        "name": "Prtljažnik"
       }
     },
     "select": {

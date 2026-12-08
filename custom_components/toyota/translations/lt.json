@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Durų spyna"
+      },
+      "trunk_lock": {
+        "name": "Bagažinė"
       }
     },
     "select": {

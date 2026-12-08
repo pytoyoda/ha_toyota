@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Zámok dverí"
+      },
+      "trunk_lock": {
+        "name": "Kufor"
       }
     },
     "select": {

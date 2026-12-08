@@ -287,6 +287,9 @@
     "lock": {
       "door_lock": {
         "name": "Ukselukk"
+      },
+      "trunk_lock": {
+        "name": "Pagasiruum"
       }
     },
     "select": {

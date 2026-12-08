@@ -338,7 +338,14 @@ schedules:
 Applying a batch sends each changed schedule separately. Before the next
 change is submitted, the integration waits for Toyota's matching notification
 so it does not overload the vehicle while the previous remote command is still
-being processed. After all writes are acknowledged, one realtime electric
+being processed. Notification polling is limited to one request every 10
+seconds. When a schedule is replaced, the integration updates a vacated
+existing ID instead of deleting first and recreating it. If a later confirmed
+write fails, confirmed updates and deletions are restored on a best-effort
+basis before the action reports the failure. The card always reloads reported
+vehicle state afterward. Toyota's remote API is not transactional, so a
+timeout whose result is not reported by the vehicle can still require checking
+the MyToyota app. After all writes are acknowledged, one realtime electric
 status refresh synchronizes the vehicle's reported schedules.
 
 While commands are being submitted and refreshed, the card shows the

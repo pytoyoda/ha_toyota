@@ -550,6 +550,34 @@ async def test_async_update_polls_only_when_climate_is_on(hass) -> None:
 
 
 @pytest.mark.asyncio
+async def test_async_update_polls_after_a_stop_until_the_backend_stops(hass) -> None:
+    """After a stop from HA, remote_status follows the car instead of going stale."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status="running"),
+        set_climate_response=_ok_response(),
+    )
+    entity = _entity(hass, vehicle)
+    entity._attr_hvac_mode = HVACMode.HEAT_COOL
+    await entity.async_turn_off()
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.extra_state_attributes["remote_status"] == "running"
+
+    async def _car_has_stopped(**_kwargs: object) -> None:
+        vehicle._endpoint_data["climate_status"] = _climate_status(status="stopped")
+
+    vehicle.update.side_effect = _car_has_stopped
+    await entity.async_update()
+    vehicle.refresh_climate_status.assert_awaited_once()
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.extra_state_attributes["remote_status"] == "stopped"
+
+    # Settled: no further polling while the climate stays off.
+    await entity.async_update()
+    vehicle.refresh_climate_status.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_async_update_polls_status_when_climate_is_on(hass) -> None:
     """When climate is on, async_update must refresh + reload climate_status."""
     vehicle = _Vehicle(

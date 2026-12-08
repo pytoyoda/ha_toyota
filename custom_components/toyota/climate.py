@@ -565,8 +565,15 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
             _LOGGER.exception("Error setting preset mode")
 
     async def async_update(self) -> None:
-        """Poll the car for fresh climate status (when climate is on)."""
-        if not self.climate_settings_on:
+        """Poll the car for fresh climate status until it settles.
+
+        Polls while climate is on, and also while the backend has not yet
+        reported ``stopped``: after a stop from HA the mode turns off at once,
+        but ``remote_status`` would otherwise keep the pre-stop value until the
+        next coordinator cycle.
+        """
+        status = getattr(getattr(self.vehicle, "climate_status", None), "status", None)
+        if not self.climate_settings_on and status in (None, "stopped"):
             return
         try:
             await self._poll_status()

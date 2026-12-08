@@ -43,12 +43,12 @@ jobs:
           name: pytest-coverage
           path: ./pytest-coverage.txt
           retention-days: 1
-      - name: "📊 Upload coverage to Codecov"
-        uses: "codecov/codecov-action@v7"
+      - name: "⬆️ Archive coverage report"
+        uses: actions/upload-artifact@v7
         with:
-          files: ./coverage.xml
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
+          name: coverage-xml
+          path: ./coverage.xml
+          retention-days: 1
       - name: "⬆️ Archive PR number"
         if: github.event_name == 'pull_request'
         run: echo "${{ github.event.number }}" > pr_number.txt
@@ -59,3 +59,41 @@ jobs:
           name: pr_number
           path: ./pr_number.txt
           retention-days: 1
+
+  coverage-badge:
+    name: "Coverage badge"
+    needs: pytest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: write
+    steps:
+      - name: "⤵️ Download coverage report"
+        uses: "actions/download-artifact@v8"
+        with:
+          name: coverage-xml
+      - name: "🏷️ Build badge data"
+        run: |
+          python3 - <<'PY'
+          import json, math
+          import xml.etree.ElementTree as ET
+
+          pct = float(ET.parse("coverage.xml").getroot().get("line-rate")) * 100
+          pct = math.floor(pct * 10) / 10
+          colors = [(90, "brightgreen"), (80, "green"), (70, "yellowgreen"), (60, "yellow"), (50, "orange")]
+          color = next((c for limit, c in colors if pct >= limit), "red")
+          label = f"{pct:.1f}".rstrip("0").rstrip(".")
+          with open("coverage.json", "w") as f:
+              json.dump({"schemaVersion": 1, "label": "coverage", "message": f"{label}%", "color": color}, f)
+          PY
+      - name: "⬆️ Publish badge data to the badges branch"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir out && cp coverage.json out/ && cd out
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -q -m "chore: update coverage badge"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges

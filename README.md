@@ -3,7 +3,7 @@
 ![Version](https://img.shields.io/github/v/release/pytoyoda/ha_toyota)
 ![Downloads](https://img.shields.io/github/downloads/pytoyoda/ha_toyota/total)
 [![CodeQL](https://github.com/pytoyoda/ha_toyota/actions/workflows/codeql.yml/badge.svg)](https://github.com/pytoyoda/ha_toyota/actions/workflows/codeql.yml)
-[![Code Coverage](https://img.shields.io/codecov/c/github/pytoyoda/ha_toyota?logo=codecov&logoColor=white)](https://app.codecov.io/github/pytoyoda/ha_toyota/)
+[![Code Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpytoyoda%2Fha_toyota%2Fbadges%2Fcoverage.json)](https://github.com/pytoyoda/ha_toyota/actions/workflows/testing.yml)
 
 <p align="center">
     <img src="https://brands.home-assistant.io/_/toyota/icon@2x.png" alt="logo" height="200">

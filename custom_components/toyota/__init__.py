@@ -20,6 +20,7 @@ from homeassistant.exceptions import (
     ConfigEntryNotReady,
 )
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.setup import async_setup_component
 from loguru import logger
 
 from .const import (
@@ -316,7 +317,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_register_schedule_card(hass: HomeAssistant) -> None:
     """Make the charging schedule Lovelace card available globally."""
     bucket = hass.data[DOMAIN]
-    if hass.http is None or DATA_EXTRA_MODULE_URL not in hass.data:
+    if hass.http is None:
+        return
+    if DATA_EXTRA_MODULE_URL not in hass.data and not await async_setup_component(
+        hass, "frontend", {}
+    ):
         return
     if bucket.setdefault("_charging_schedule_card_registered", False):
         return
@@ -334,7 +339,7 @@ async def _async_register_schedule_card(hass: HomeAssistant) -> None:
             ),
         ]
     )
-    add_extra_js_url(hass, "/api/toyota/charging-schedules-card.js?v=1")
+    add_extra_js_url(hass, "/api/toyota/charging-schedules-card.js?v=184926")
     bucket["_charging_schedule_card_registered"] = True
 
 

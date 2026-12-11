@@ -3,11 +3,14 @@
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
+from pytoyoda.models.endpoints.electric import ChargingSchedule
 
 from custom_components.toyota.charging_schedule import async_register_schedule_services
 from custom_components.toyota.const import DOMAIN
@@ -87,6 +90,43 @@ async def test_delete_schedule(hass, setup_actions):
     vehicle.delete_charging_schedule.assert_awaited_once_with(3)
     await hass.async_block_till_done()
     coordinator.async_request_refresh.assert_awaited_once()
+
+
+async def test_schedule_type_is_derived_from_end_time(hass, setup_actions):
+    vehicle, _, device_id = setup_actions
+    data = _settings(device_id)
+    data.pop("charge_type")
+    await hass.services.async_call(
+        DOMAIN, "create_charging_schedule", data, blocking=True
+    )
+
+    request = vehicle.create_charging_schedule.await_args.args[0]
+    assert request.type == "startEnd"
+
+
+async def test_service_accepts_non_five_minute_times(hass, setup_actions):
+    vehicle, _, device_id = setup_actions
+    data = _settings(device_id) | {"start_time": "22:07:00"}
+
+    await hass.services.async_call(
+        DOMAIN, "create_charging_schedule", data, blocking=True
+    )
+
+    request = vehicle.create_charging_schedule.await_args.args[0]
+    assert request.start_time.minute == 7
+
+
+async def test_start_end_reports_missing_end_time(hass, setup_actions):
+    vehicle, _, device_id = setup_actions
+    data = _settings(device_id)
+    data.pop("end_time")
+
+    with pytest.raises(HomeAssistantError, match="end_time is required"):
+        await hass.services.async_call(
+            DOMAIN, "create_charging_schedule", data, blocking=True
+        )
+
+    vehicle.create_charging_schedule.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -215,3 +255,289 @@ async def test_concurrent_writes_are_serialized(hass, setup_actions):
     release.set()
     await asyncio.gather(first, second)
     assert vehicle.delete_charging_schedule.await_count == 2
+
+
+def _reported_schedule(schedule_id: int, *, enabled: bool = True) -> ChargingSchedule:
+    return ChargingSchedule.model_validate(
+        {
+            "id": schedule_id,
+            "enabled": enabled,
+            "type": "startOnly",
+            "startTime": {"hour": 22, "minute": 0},
+            "days": {"mon": 1},
+        }
+    )
+
+
+async def test_apply_reconciles_all_schedules_with_one_refresh(
+    hass, setup_actions, monkeypatch
+):
+    vehicle, coordinator, device_id = setup_actions
+    vehicle.refresh_electric_realtime_status = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._schedule_notification_marker",
+        AsyncMock(return_value=set()),
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
+        AsyncMock(),
+    )
+    vehicle.electric_status = SimpleNamespace(
+        charging_schedules=[_reported_schedule(1), _reported_schedule(2)]
+    )
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "charging-schedules",
+        device_id=device_id,
+    )
+
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_charging_schedules",
+        {
+            "entity_id": entity.entity_id,
+            "schedules": [
+                {
+                    "schedule_id": 2,
+                    "enabled": False,
+                    "charge_type": "startOnly",
+                    "days": ["mon"],
+                    "start_time": "22:00",
+                },
+                {
+                    "enabled": True,
+                    "charge_type": "startEnd",
+                    "days": ["fri"],
+                    "start_time": "23:00:00",
+                    "end_time": "06:00:00",
+                },
+            ],
+        },
+        blocking=True,
+    )
+
+    vehicle.delete_charging_schedule.assert_not_awaited()
+    assert vehicle.update_charging_schedule.await_count == 2
+    vehicle.create_charging_schedule.assert_not_awaited()
+    await hass.async_block_till_done()
+    coordinator.async_request_refresh.assert_awaited_once()
+    vehicle.refresh_electric_realtime_status.assert_awaited_once()
+
+
+async def test_apply_rolls_back_confirmed_updates_after_later_failure(
+    hass, setup_actions, monkeypatch
+):
+    vehicle, coordinator, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(
+        charging_schedules=[_reported_schedule(1), _reported_schedule(2)]
+    )
+    response = SimpleNamespace(
+        payload=SimpleNamespace(return_code="000000"),
+        code=200,
+        status="success",
+        errors=None,
+    )
+    vehicle.update_charging_schedule.side_effect = [
+        response,
+        TimeoutError(),
+        response,
+    ]
+    vehicle.refresh_electric_realtime_status = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._schedule_notification_marker",
+        AsyncMock(return_value=set()),
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
+        AsyncMock(),
+    )
+
+    with pytest.raises(HomeAssistantError, match="schedule request failed"):
+        await hass.services.async_call(
+            DOMAIN,
+            "apply_charging_schedules",
+            {
+                "device_id": device_id,
+                "schedules": [
+                    {
+                        "schedule_id": 1,
+                        "enabled": False,
+                        "charge_type": "startOnly",
+                        "days": ["mon"],
+                        "start_time": "22:00",
+                    },
+                    {
+                        "schedule_id": 2,
+                        "enabled": False,
+                        "charge_type": "startOnly",
+                        "days": ["mon"],
+                        "start_time": "22:00",
+                    },
+                ],
+            },
+            blocking=True,
+        )
+
+    assert vehicle.update_charging_schedule.await_count == 3
+    rollback_id, rollback_request = vehicle.update_charging_schedule.await_args.args
+    assert rollback_id == 1
+    assert rollback_request.enabled is True
+    vehicle.refresh_electric_realtime_status.assert_awaited_once()
+    await hass.async_block_till_done()
+    coordinator.async_request_refresh.assert_awaited_once()
+
+
+async def test_failed_later_delete_does_not_recreate_deleted_schedule(
+    hass, setup_actions, monkeypatch
+):
+    vehicle, _, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(
+        charging_schedules=[_reported_schedule(1), _reported_schedule(2)]
+    )
+    vehicle.delete_charging_schedule.side_effect = [
+        SimpleNamespace(
+            payload=SimpleNamespace(return_code="000000"),
+            code=200,
+            status="success",
+            errors=None,
+        ),
+        TimeoutError(),
+    ]
+    vehicle.refresh_electric_realtime_status = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._schedule_notification_marker",
+        AsyncMock(return_value=set()),
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
+        AsyncMock(),
+    )
+
+    with pytest.raises(HomeAssistantError, match="schedule request failed"):
+        await hass.services.async_call(
+            DOMAIN,
+            "apply_charging_schedules",
+            {"device_id": device_id, "schedules": []},
+            blocking=True,
+        )
+
+    assert vehicle.delete_charging_schedule.await_count == 2
+    vehicle.create_charging_schedule.assert_not_awaited()
+
+
+async def test_apply_does_nothing_for_matching_schedules(hass, setup_actions):
+    vehicle, coordinator, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(
+        charging_schedules=[_reported_schedule(1)]
+    )
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "matching-charging-schedules",
+        device_id=device_id,
+    )
+
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_charging_schedules",
+        {
+            "entity_id": entity.entity_id,
+            "schedules": [
+                {
+                    "schedule_id": 1,
+                    "enabled": True,
+                    "charge_type": "startOnly",
+                    "days": ["mon"],
+                    "start_time": "22:00",
+                }
+            ],
+        },
+        blocking=True,
+    )
+
+    vehicle.delete_charging_schedule.assert_not_awaited()
+    vehicle.update_charging_schedule.assert_not_awaited()
+    vehicle.create_charging_schedule.assert_not_awaited()
+    coordinator.async_request_refresh.assert_not_awaited()
+
+
+async def test_apply_rejects_more_than_five_schedules(hass, setup_actions):
+    vehicle, _, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(charging_schedules=[])
+    schedules = [
+        {
+            "enabled": True,
+            "charge_type": "startOnly",
+            "days": ["mon"],
+            "start_time": "22:00:00",
+        }
+        for _ in range(6)
+    ]
+
+    with pytest.raises(HomeAssistantError, match="at most 5"):
+        await hass.services.async_call(
+            DOMAIN,
+            "apply_charging_schedules",
+            {"device_id": device_id, "schedules": schedules},
+            blocking=True,
+        )
+    vehicle.create_charging_schedule.assert_not_awaited()
+
+
+async def test_apply_accepts_json_example_payload(hass, setup_actions, monkeypatch):
+    vehicle, _, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(charging_schedules=[])
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._schedule_notification_marker",
+        AsyncMock(return_value=set()),
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
+        AsyncMock(),
+    )
+    vehicle.refresh_electric_realtime_status = AsyncMock()
+    schedules = (
+        '[{"enabled":true,"days":["mon"],'
+        '"start_time":"22:00:00","end_time":"06:00:00"}]'
+    )
+
+    await hass.services.async_call(
+        DOMAIN,
+        "apply_charging_schedules",
+        {"device_id": device_id, "schedules": schedules},
+        blocking=True,
+    )
+
+    vehicle.create_charging_schedule.assert_awaited_once()
+
+
+async def test_waits_for_new_matching_schedule_notification(monkeypatch):
+    before = datetime.now(UTC)
+    old = SimpleNamespace(
+        category="ChargingScheduleUpdate", notification_date=before
+    )
+    new = SimpleNamespace(
+        category="ChargingScheduleUpdate",
+        notification_date=before + timedelta(seconds=1),
+    )
+    notifications = AsyncMock(side_effect=[[old], [old], [new, old]])
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._raw_notifications",
+        notifications,
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule.asyncio.sleep", AsyncMock()
+    )
+    vehicle = SimpleNamespace()
+
+    marker = {before}
+    from custom_components.toyota.charging_schedule import (
+        _wait_for_schedule_notification,
+    )
+
+    await _wait_for_schedule_notification(
+        vehicle, "update_charging_schedule", marker
+    )
+
+    assert notifications.await_count == 3

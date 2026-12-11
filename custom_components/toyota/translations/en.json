@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Charging schedules",
+        "entity_not_found": "Entity not found",
+        "max_schedules": "Maximum of 5 schedules reached",
+        "add_schedule": "Add schedule",
+        "apply_changes": "Apply changes",
+        "applying": "Applying…",
+        "revert_changes": "Revert changes",
+        "schedule": "Schedule",
+        "new_schedule": "New schedule",
+        "delete_schedule": "Delete schedule",
+        "enabled": "Enabled",
+        "start_time": "Start time",
+        "end_time": "End time",
+        "active_days": "Active days",
+        "set_start_time": "Set start time",
+        "set_end_time": "Set end time",
+        "cancel": "Cancel",
+        "set_time": "Set time",
+        "select_weekday": "Select at least one weekday",
+        "rejected": "Toyota rejected the schedule update",
+        "select_sensor": "Select a charging schedules sensor",
+        "description": "Edit all charging schedules for a Toyota vehicle",
+        "syncing": "Syncing schedules with vehicle…"
+      }
     }
   },
   "entity": {
@@ -312,6 +339,147 @@
     "switch": {
       "steering_heater": {
         "name": "Steering wheel heater"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Set charging time",
+      "description": "Set a one-time charging window for a selected weekday.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Vehicle to manage.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Weekday",
+          "description": "Day for the one-time charging window.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Charging type",
+          "description": "Charging type; otherwise derived from the end time.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Start time",
+          "description": "Local charging start time.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "End time",
+          "description": "Optional local charging end time.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Create charging schedule",
+      "description": "Create a recurring charging schedule for the vehicle.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Vehicle to manage.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Whether the schedule is enabled.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Charging type",
+          "description": "Charging type; otherwise derived from the end time.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Weekdays",
+          "description": "Days on which the schedule applies.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Start time",
+          "description": "Local charging start time.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "End time",
+          "description": "Optional local charging end time.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Update charging schedule",
+      "description": "Replace an existing recurring charging schedule by ID.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Vehicle to manage.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Schedule ID",
+          "description": "Recurring charging schedule ID.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "Whether the schedule is enabled.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Charging type",
+          "description": "Charging type; otherwise derived from the end time.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Weekdays",
+          "description": "Days on which the schedule applies.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Start time",
+          "description": "Local charging start time.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "End time",
+          "description": "Optional local charging end time.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Delete charging schedule",
+      "description": "Delete a recurring charging schedule by ID.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicle",
+          "description": "Vehicle to manage.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Schedule ID",
+          "description": "Recurring charging schedule ID.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Apply charging schedules",
+      "description": "Apply the complete desired set of recurring charging schedules.",
+      "fields": {
+        "entity_id": {
+          "name": "Charging schedules sensor",
+          "description": "Vehicle charging schedules sensor.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Schedules",
+          "description": "Complete desired schedule definitions."
+        }
       }
     }
   }

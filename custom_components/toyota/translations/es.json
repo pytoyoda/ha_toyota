@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Programas de carga",
+        "entity_not_found": "Entidad no encontrada",
+        "max_schedules": "Se alcanzó el máximo de 5 programas",
+        "add_schedule": "Añadir programa",
+        "apply_changes": "Aplicar cambios",
+        "applying": "Aplicando…",
+        "revert_changes": "Revertir cambios",
+        "schedule": "Programa",
+        "new_schedule": "Nuevo programa",
+        "delete_schedule": "Eliminar programa",
+        "enabled": "Activado",
+        "start_time": "Hora de inicio",
+        "end_time": "Hora de fin",
+        "active_days": "Días activos",
+        "set_start_time": "Establecer hora de inicio",
+        "set_end_time": "Establecer hora de fin",
+        "cancel": "Cancelar",
+        "set_time": "Establecer hora",
+        "select_weekday": "Seleccione al menos un día",
+        "rejected": "Toyota rechazó la actualización",
+        "select_sensor": "Seleccionar sensor de programas de carga",
+        "description": "Editar todos los programas de carga de un vehículo Toyota",
+        "syncing": "Sincronizando programas con el vehículo…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Calefacción del volante"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Establecer hora de carga",
+      "description": "Establecer una carga puntual para un día seleccionado.",
+      "fields": {
+        "device_id": {
+          "name": "Vehículo",
+          "description": "Vehículo que se va a gestionar.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Día de la semana",
+          "description": "Día para la carga puntual.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Tipo de carga",
+          "description": "Tipo de carga; si falta, se deduce de la hora final.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Hora de inicio",
+          "description": "Hora local de inicio de carga.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fin",
+          "description": "Hora local opcional de fin de carga.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Crear programa de carga",
+      "description": "Crear un programa de carga recurrente para el vehículo.",
+      "fields": {
+        "device_id": {
+          "name": "Vehículo",
+          "description": "Vehículo que se va a gestionar.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Activado",
+          "description": "Indica si el programa está activado.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tipo de carga",
+          "description": "Tipo de carga; si falta, se deduce de la hora final.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Días",
+          "description": "Días en los que se aplica el programa.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Hora de inicio",
+          "description": "Hora local de inicio de carga.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fin",
+          "description": "Hora local opcional de fin de carga.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Actualizar programa de carga",
+      "description": "Sustituir un programa recurrente existente por su ID.",
+      "fields": {
+        "device_id": {
+          "name": "Vehículo",
+          "description": "Vehículo que se va a gestionar.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID del programa",
+          "description": "ID del programa recurrente.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Activado",
+          "description": "Indica si el programa está activado.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tipo de carga",
+          "description": "Tipo de carga; si falta, se deduce de la hora final.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Días",
+          "description": "Días en los que se aplica el programa.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Hora de inicio",
+          "description": "Hora local de inicio de carga.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Hora de fin",
+          "description": "Hora local opcional de fin de carga.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Eliminar programa de carga",
+      "description": "Eliminar un programa recurrente por su ID.",
+      "fields": {
+        "device_id": {
+          "name": "Vehículo",
+          "description": "Vehículo que se va a gestionar.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID del programa",
+          "description": "ID del programa recurrente.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Aplicar programas de carga",
+      "description": "Aplicar el conjunto completo de programas deseado.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor de programas de carga",
+          "description": "Sensor de programas de carga del vehículo.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Programas",
+          "description": "Definiciones completas de los programas deseados."
+        }
       }
     }
   }

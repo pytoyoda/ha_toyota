@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Latausaikataulut",
+        "entity_not_found": "Kohdetta ei löytynyt",
+        "max_schedules": "Enintään 5 aikataulua sallittu",
+        "add_schedule": "Lisää aikataulu",
+        "apply_changes": "Ota muutokset käyttöön",
+        "applying": "Otetaan käyttöön…",
+        "revert_changes": "Palauta muutokset",
+        "schedule": "Aikataulu",
+        "new_schedule": "Uusi aikataulu",
+        "delete_schedule": "Poista aikataulu",
+        "enabled": "Käytössä",
+        "start_time": "Alkamisaika",
+        "end_time": "Päättymisaika",
+        "active_days": "Aktiiviset päivät",
+        "set_start_time": "Aseta alkamisaika",
+        "set_end_time": "Aseta päättymisaika",
+        "cancel": "Peruuta",
+        "set_time": "Aseta aika",
+        "select_weekday": "Valitse vähintään yksi päivä",
+        "rejected": "Toyota hylkäsi päivityksen",
+        "select_sensor": "Valitse latausaikataulujen anturi",
+        "description": "Muokkaa Toyota-ajoneuvon kaikkia latausaikatauluja",
+        "syncing": "Synkronoidaan aikatauluja ajoneuvon kanssa…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Ohjauspyörän lämmitin"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Aseta latausaika",
+      "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+      "fields": {
+        "device_id": {
+          "name": "Ajoneuvo",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Viikonpäivä",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Lataustyyppi",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Alkamisaika",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Päättymisaika",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Luo latausaikataulu",
+      "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+      "fields": {
+        "device_id": {
+          "name": "Ajoneuvo",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Käytössä",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Lataustyyppi",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Päivät",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Alkamisaika",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Päättymisaika",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Päivitä latausaikataulu",
+      "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+      "fields": {
+        "device_id": {
+          "name": "Ajoneuvo",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Aikataulun tunnus",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Käytössä",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Lataustyyppi",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Päivät",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Alkamisaika",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Päättymisaika",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Poista latausaikataulu",
+      "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+      "fields": {
+        "device_id": {
+          "name": "Ajoneuvo",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Aikataulun tunnus",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Ota latausaikataulut käyttöön",
+      "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+      "fields": {
+        "entity_id": {
+          "name": "Aikatauluanturi",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Aikataulut",
+          "description": "Hallitse ajoneuvon toistuvia latausaikatauluja."
+        }
       }
     }
   }

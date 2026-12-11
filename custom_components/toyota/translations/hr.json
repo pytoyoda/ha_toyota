@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Rasporedi punjenja",
+        "entity_not_found": "Entitet nije pronađen",
+        "max_schedules": "Dosegnuto je najviše 5 rasporeda",
+        "add_schedule": "Dodaj raspored",
+        "apply_changes": "Primijeni promjene",
+        "applying": "Primjena…",
+        "revert_changes": "Vrati promjene",
+        "schedule": "Raspored",
+        "new_schedule": "Novi raspored",
+        "delete_schedule": "Izbriši raspored",
+        "enabled": "Omogućeno",
+        "start_time": "Vrijeme početka",
+        "end_time": "Vrijeme završetka",
+        "active_days": "Aktivni dani",
+        "set_start_time": "Postavi vrijeme početka",
+        "set_end_time": "Postavi vrijeme završetka",
+        "cancel": "Odustani",
+        "set_time": "Postavi vrijeme",
+        "select_weekday": "Odaberite barem jedan dan",
+        "rejected": "Toyota je odbila ažuriranje",
+        "select_sensor": "Odaberite senzor rasporeda punjenja",
+        "description": "Uredi sve rasporede punjenja Toyota vozila",
+        "syncing": "Sinkronizacija rasporeda s vozilom…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Grijanje volana"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Postavi vrijeme punjenja",
+      "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Dan u tjednu",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Vrsta punjenja",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Vrijeme početka",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Vrijeme završetka",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Stvori raspored punjenja",
+      "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Omogućeno",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Vrsta punjenja",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dani",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Vrijeme početka",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Vrijeme završetka",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Ažuriraj raspored punjenja",
+      "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID rasporeda",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Omogućeno",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Vrsta punjenja",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dani",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Vrijeme početka",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Vrijeme završetka",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Izbriši raspored punjenja",
+      "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+      "fields": {
+        "device_id": {
+          "name": "Vozilo",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID rasporeda",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Primijeni rasporede punjenja",
+      "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+      "fields": {
+        "entity_id": {
+          "name": "Senzor rasporeda",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Rasporedi",
+          "description": "Upravljajte ponavljajućim rasporedima punjenja vozila."
+        }
       }
     }
   }

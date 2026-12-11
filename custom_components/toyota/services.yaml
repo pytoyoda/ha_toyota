@@ -92,6 +92,7 @@ set_charging_time:
     device_id:
       name: Vehicle
       description: The Toyota vehicle to set a charging time for.
+      example: 0123456789abcdef0123456789abcdef
       required: true
       selector:
         device:
@@ -99,6 +100,7 @@ set_charging_time:
     day:
       name: Weekday
       description: Day of the week for this charging time.
+      example: MONDAY
       required: true
       selector:
         select:
@@ -115,6 +117,7 @@ set_charging_time:
       description: >
         Use startOnly to set a start time only, or startEnd to set a charging
         window with both a start and end time.
+      example: startEnd
       required: true
       selector:
         select:
@@ -124,12 +127,14 @@ set_charging_time:
     start_time:
       name: Start time
       description: Local start time for charging.
+      example: "22:00:00"
       required: true
       selector:
         time:
     end_time:
       name: End time
       description: Required only when charge_type is startEnd.
+      example: "06:00:00"
       selector:
         time:
 
@@ -142,23 +147,27 @@ create_charging_schedule:
   fields:
     device_id:
       name: Vehicle
+      example: 0123456789abcdef0123456789abcdef
       required: true
       selector:
         device:
           integration: toyota
     enabled:
       name: Enabled
+      example: true
       required: true
       selector:
         boolean:
     charge_type:
       name: Charging type
-      required: true
+      description: Optional; derived from end_time when omitted.
+      example: startEnd
       selector:
         select:
           options: [startOnly, startEnd]
     days:
       name: Weekdays
+      example: [mon, tue, wed, thu, fri]
       required: true
       selector:
         select:
@@ -166,12 +175,14 @@ create_charging_schedule:
           options: [mon, tue, wed, thu, fri, sat, sun]
     start_time:
       name: Start time
+      example: "22:00:00"
       required: true
       selector:
         time:
     end_time:
       name: End time
       description: Required for startEnd; omit for startOnly.
+      example: "06:00:00"
       selector:
         time:
 
@@ -184,12 +195,14 @@ update_charging_schedule:
   fields:
     device_id:
       name: Vehicle
+      example: 0123456789abcdef0123456789abcdef
       required: true
       selector:
         device:
           integration: toyota
     schedule_id:
       name: Schedule ID
+      example: 1
       required: true
       selector:
         number:
@@ -199,17 +212,20 @@ update_charging_schedule:
           mode: box
     enabled:
       name: Enabled
+      example: false
       required: true
       selector:
         boolean:
     charge_type:
       name: Charging type
-      required: true
+      description: Optional; derived from end_time when omitted.
+      example: startEnd
       selector:
         select:
           options: [startOnly, startEnd]
     days:
       name: Weekdays
+      example: [sun]
       required: true
       selector:
         select:
@@ -217,12 +233,14 @@ update_charging_schedule:
           options: [mon, tue, wed, thu, fri, sat, sun]
     start_time:
       name: Start time
+      example: "23:00:00"
       required: true
       selector:
         time:
     end_time:
       name: End time
       description: Required for startEnd; omit for startOnly.
+      example: "07:00:00"
       selector:
         time:
 
@@ -235,12 +253,14 @@ delete_charging_schedule:
   fields:
     device_id:
       name: Vehicle
+      example: 0123456789abcdef0123456789abcdef
       required: true
       selector:
         device:
           integration: toyota
     schedule_id:
       name: Schedule ID
+      example: 1
       required: true
       selector:
         number:
@@ -248,6 +268,32 @@ delete_charging_schedule:
           max: 2147483647
           step: 1
           mode: box
+
+apply_charging_schedules:
+  name: Apply charging schedules
+  description: >
+    Reconcile all recurring charging schedules for a vehicle. Existing schedules
+    omitted from the list are deleted, entries without a schedule ID are
+    created, and changed entries are updated. A vehicle supports at most five
+    schedules. The card uses this action to stage edits before sending them.
+  fields:
+    entity_id:
+      name: Charging schedules sensor
+      description: Select the vehicle's charging schedules sensor.
+      example: sensor.my_car_charging_schedules
+      required: true
+      selector:
+        entity:
+          integration: toyota
+          domain: sensor
+    schedules:
+      name: Schedules
+      description: Complete desired schedule definitions.
+      example: >-
+        [{"schedule_id":1,"enabled":true,"days":["mon","tue","wed","thu","fri"],"start_time":"22:00:00","end_time":"06:00:00"}]
+      required: true
+      selector:
+        object:
 
 start_climate:
   name: Start climate

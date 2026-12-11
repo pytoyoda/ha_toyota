@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Plány nabíjení",
+        "entity_not_found": "Entita nenalezena",
+        "max_schedules": "Dosažen limit 5 plánů",
+        "add_schedule": "Přidat plán",
+        "apply_changes": "Použít změny",
+        "applying": "Používání…",
+        "revert_changes": "Vrátit změny",
+        "schedule": "Plán",
+        "new_schedule": "Nový plán",
+        "delete_schedule": "Odstranit plán",
+        "enabled": "Zapnuto",
+        "start_time": "Čas začátku",
+        "end_time": "Čas konce",
+        "active_days": "Aktivní dny",
+        "set_start_time": "Nastavit čas začátku",
+        "set_end_time": "Nastavit čas konce",
+        "cancel": "Zrušit",
+        "set_time": "Nastavit čas",
+        "select_weekday": "Vyberte alespoň jeden den",
+        "rejected": "Toyota odmítla aktualizaci",
+        "select_sensor": "Vyberte senzor plánů nabíjení",
+        "description": "Upravit všechny plány nabíjení vozidla Toyota",
+        "syncing": "Synchronizace plánů s vozidlem…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Vyhřívání volantu"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Nastavit čas nabíjení",
+      "description": "Spravovat opakované plány nabíjení vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Den v týdnu",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Typ nabíjení",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Čas začátku",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Čas konce",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Vytvořit plán nabíjení",
+      "description": "Spravovat opakované plány nabíjení vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Zapnuto",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Typ nabíjení",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dny",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Čas začátku",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Čas konce",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Aktualizovat plán nabíjení",
+      "description": "Spravovat opakované plány nabíjení vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID plánu",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Zapnuto",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Typ nabíjení",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dny",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Čas začátku",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Čas konce",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Odstranit plán nabíjení",
+      "description": "Spravovat opakované plány nabíjení vozidla.",
+      "fields": {
+        "device_id": {
+          "name": "Vozidlo",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID plánu",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Použít plány nabíjení",
+      "description": "Spravovat opakované plány nabíjení vozidla.",
+      "fields": {
+        "entity_id": {
+          "name": "Senzor plánů",
+          "description": "Spravovat opakované plány nabíjení vozidla.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Plány",
+          "description": "Spravovat opakované plány nabíjení vozidla."
+        }
       }
     }
   }

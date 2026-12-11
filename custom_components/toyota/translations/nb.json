@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Ladeplaner",
+        "entity_not_found": "Entitet ikke funnet",
+        "max_schedules": "Maksimalt 5 ladeplaner nådd",
+        "add_schedule": "Legg til ladeplan",
+        "apply_changes": "Bruk endringer",
+        "applying": "Bruker…",
+        "revert_changes": "Tilbakestill endringer",
+        "schedule": "Ladeplan",
+        "new_schedule": "Ny ladeplan",
+        "delete_schedule": "Slett ladeplan",
+        "enabled": "Aktivert",
+        "start_time": "Starttid",
+        "end_time": "Sluttid",
+        "active_days": "Aktive dager",
+        "set_start_time": "Angi starttid",
+        "set_end_time": "Angi sluttid",
+        "cancel": "Avbryt",
+        "set_time": "Angi tid",
+        "select_weekday": "Velg minst én ukedag",
+        "rejected": "Toyota avviste oppdateringen",
+        "select_sensor": "Velg sensor for ladeplaner",
+        "description": "Rediger alle ladeplaner for et Toyota-kjøretøy",
+        "syncing": "Synkroniserer ladeplaner med kjøretøyet…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Rattvarmer"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Angi ladetid",
+      "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Kjøretøy",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Ukedag",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Ladetype",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Opprett ladeplan",
+      "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Kjøretøy",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Aktivert",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Ladetype",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dager",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Oppdater ladeplan",
+      "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Kjøretøy",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Plan-ID",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Aktivert",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Ladetype",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dager",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Slett ladeplan",
+      "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Kjøretøy",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Plan-ID",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Bruk ladeplaner",
+      "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+      "fields": {
+        "entity_id": {
+          "name": "Plansensor",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Ladeplaner",
+          "description": "Administrer kjøretøyets gjentakende ladeplaner."
+        }
       }
     }
   }

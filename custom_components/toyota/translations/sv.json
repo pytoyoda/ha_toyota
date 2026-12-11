@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Laddningsscheman",
+        "entity_not_found": "Entitet hittades inte",
+        "max_schedules": "Maximalt 5 scheman nått",
+        "add_schedule": "Lägg till schema",
+        "apply_changes": "Tillämpa ändringar",
+        "applying": "Tillämpar…",
+        "revert_changes": "Återställ ändringar",
+        "schedule": "Schema",
+        "new_schedule": "Nytt schema",
+        "delete_schedule": "Ta bort schema",
+        "enabled": "Aktiverat",
+        "start_time": "Starttid",
+        "end_time": "Sluttid",
+        "active_days": "Aktiva dagar",
+        "set_start_time": "Välj starttid",
+        "set_end_time": "Välj sluttid",
+        "cancel": "Avbryt",
+        "set_time": "Ställ in tid",
+        "select_weekday": "Välj minst en veckodag",
+        "rejected": "Toyota avvisade uppdateringen",
+        "select_sensor": "Välj sensor för laddningsscheman",
+        "description": "Redigera alla laddningsscheman för ett Toyota-fordon",
+        "syncing": "Synkroniserar scheman med fordonet…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Rattvärme"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Ange laddningstid",
+      "description": "Hantera fordonets återkommande laddningsscheman.",
+      "fields": {
+        "device_id": {
+          "name": "Fordon",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Veckodag",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Laddningstyp",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Skapa laddningsschema",
+      "description": "Hantera fordonets återkommande laddningsscheman.",
+      "fields": {
+        "device_id": {
+          "name": "Fordon",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Aktiverat",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Laddningstyp",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dagar",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Uppdatera laddningsschema",
+      "description": "Hantera fordonets återkommande laddningsscheman.",
+      "fields": {
+        "device_id": {
+          "name": "Fordon",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Schema-ID",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Aktiverat",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Laddningstyp",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dagar",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Ta bort laddningsschema",
+      "description": "Hantera fordonets återkommande laddningsscheman.",
+      "fields": {
+        "device_id": {
+          "name": "Fordon",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Schema-ID",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Tillämpa laddningsscheman",
+      "description": "Hantera fordonets återkommande laddningsscheman.",
+      "fields": {
+        "entity_id": {
+          "name": "Schemasensor",
+          "description": "Hantera fordonets återkommande laddningsscheman.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Scheman",
+          "description": "Hantera fordonets återkommande laddningsscheman."
+        }
       }
     }
   }

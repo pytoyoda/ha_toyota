@@ -388,6 +388,44 @@ async def test_apply_rolls_back_confirmed_updates_after_later_failure(
     coordinator.async_request_refresh.assert_awaited_once()
 
 
+async def test_failed_later_delete_does_not_recreate_deleted_schedule(
+    hass, setup_actions, monkeypatch
+):
+    vehicle, _, device_id = setup_actions
+    vehicle.electric_status = SimpleNamespace(
+        charging_schedules=[_reported_schedule(1), _reported_schedule(2)]
+    )
+    vehicle.delete_charging_schedule.side_effect = [
+        SimpleNamespace(
+            payload=SimpleNamespace(return_code="000000"),
+            code=200,
+            status="success",
+            errors=None,
+        ),
+        TimeoutError(),
+    ]
+    vehicle.refresh_electric_realtime_status = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._schedule_notification_marker",
+        AsyncMock(return_value=set()),
+    )
+    monkeypatch.setattr(
+        "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
+        AsyncMock(),
+    )
+
+    with pytest.raises(HomeAssistantError, match="schedule request failed"):
+        await hass.services.async_call(
+            DOMAIN,
+            "apply_charging_schedules",
+            {"device_id": device_id, "schedules": []},
+            blocking=True,
+        )
+
+    assert vehicle.delete_charging_schedule.await_count == 2
+    vehicle.create_charging_schedule.assert_not_awaited()
+
+
 async def test_apply_does_nothing_for_matching_schedules(hass, setup_actions):
     vehicle, coordinator, device_id = setup_actions
     vehicle.electric_status = SimpleNamespace(

@@ -3,7 +3,7 @@ import {
   openTimePicker,
   scheduleElement,
   shellElement,
-} from "./charging_schedules_ui.js";
+} from "./charging_schedules_ui.js?v=184926";
 
 const FALLBACK = new Map([
   ["title", "Charging schedules"],
@@ -144,6 +144,7 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
           this._hass.language || "en",
           (key) => this._text(key),
           callbacks,
+          this._isBusy(),
         ),
       );
     });

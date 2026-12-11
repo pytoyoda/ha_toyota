@@ -7,10 +7,11 @@ export const CARD_STYLES = `
   .hint { color: var(--secondary-text-color); font-size: 12px; }
   .schedule { border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px; margin: 10px 0; }
   .schedule.inactive { opacity: 0.58; border-style: dashed; }
-  .schedule.inactive:focus-within, .schedule.inactive:hover { opacity: 0.82; }
+  .schedule.inactive:not(:has(:disabled)):focus-within, .schedule.inactive:not(:has(:disabled)):hover { opacity: 0.82; }
   .schedule-header { display: flex; justify-content: space-between; align-items: center; }
   .schedule-title { font-weight: 500; }
   .schedule-toggle { display: flex; min-width: 0; flex: 1; align-items: center; gap: 8px; padding: 0; color: var(--primary-text-color); background: transparent; border: 0; font: inherit; text-align: left; cursor: pointer; }
+  .schedule-toggle:disabled { cursor: default; opacity: 1; }
   .schedule-summary { overflow: hidden; color: var(--secondary-text-color); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
   .schedule-chevron { transition: transform 150ms ease; }
   .schedule-chevron.expanded { transform: rotate(90deg); }
@@ -34,19 +35,25 @@ export const CARD_STYLES = `
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
   .day { border: 1px solid var(--divider-color); border-radius: 8px; padding: 7px 2px; text-align: center; cursor: pointer; background: var(--card-background-color); color: var(--primary-text-color); font-size: 12px; }
   .day.selected { color: var(--text-primary-color); background: var(--primary-color); border-color: var(--primary-color); }
+  .day:disabled { cursor: default; opacity: 0.65; }
+  .day:disabled:hover { background: var(--card-background-color); }
+  .day.selected:disabled:hover { background: var(--primary-color); }
   .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
   .actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 20px; font: inherit; font-weight: 500; cursor: pointer; }
   .actions button:disabled { cursor: default; opacity: 0.5; }
   .schedule-add { order: 0; color: var(--primary-color); background: transparent; border: 1px solid var(--divider-color); }
-  .schedule-add:hover { background: var(--secondary-background-color); }
+  .schedule-add:not(:disabled):hover { background: var(--secondary-background-color); }
   .schedule-apply { order: 1; color: var(--text-primary-color); background: var(--primary-color); border: 1px solid var(--primary-color); }
+  .schedule-apply:disabled:has(ha-spinner) { opacity: 1; }
+  .schedule-apply ha-spinner { --ha-spinner-indicator-color: var(--text-primary-color); --ha-spinner-size: 20px; flex: 0 0 20px; }
   .schedule-revert { order: 2; color: var(--primary-text-color); background: transparent; border-color: transparent; align-self: center; min-height: 36px; }
-  .schedule-revert:hover { background: var(--secondary-background-color); }
+  .schedule-revert:not(:disabled):hover { background: var(--secondary-background-color); }
+  ha-switch[disabled], ha-checkbox[disabled] { cursor: default; opacity: 0.65; }
   .limit { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; color: var(--secondary-text-color); font-size: 13px; }
   .notice { min-height: 20px; margin-top: 8px; color: var(--error-color); font-size: 13px; }
-  .sync-overlay { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--primary-text-color); background: color-mix(in srgb, var(--card-background-color) 88%, transparent); pointer-events: all; }
   .empty { padding: 16px; }
   ha-icon-button { color: var(--error-color); }
+  ha-icon-button:disabled { cursor: default; opacity: 0.35; }
   @media (max-width: 500px) { .row { grid-template-columns: 1fr; } .days { grid-template-columns: repeat(4, 1fr); } }
 `;
 
@@ -91,12 +98,13 @@ function timeButton(value, label, callback, disabled) {
   return button;
 }
 
-function endTimeControl(schedule, index, text, callbacks) {
+function endTimeControl(schedule, index, text, callbacks, busy) {
   const label = node("label", schedule.end_time === null ? "disabled" : "");
   const heading = node("span", "end-time-heading");
   heading.append(document.createTextNode(text("end_time")));
   const checkbox = node("ha-checkbox");
   checkbox.checked = schedule.end_time !== null;
+  checkbox.disabled = busy;
   checkbox.addEventListener("change", () =>
     callbacks.setEndTimeEnabled(index, checkbox.checked),
   );
@@ -107,17 +115,18 @@ function endTimeControl(schedule, index, text, callbacks) {
       schedule.end_time || "06:00",
       text("set_end_time"),
       () => callbacks.pickTime(index, "end"),
-      schedule.end_time === null,
+      busy || schedule.end_time === null,
     ),
   );
   return label;
 }
 
-function scheduleBody(schedule, index, language, text, callbacks) {
+function scheduleBody(schedule, index, language, text, callbacks, busy) {
   const body = node("div", "schedule-body");
   const enabled = node("div", "enabled");
   const enabledSwitch = node("ha-switch");
   enabledSwitch.checked = schedule.enabled;
+  enabledSwitch.disabled = busy;
   enabledSwitch.addEventListener("change", () =>
     callbacks.setEnabled(index, enabledSwitch.checked),
   );
@@ -132,10 +141,10 @@ function scheduleBody(schedule, index, language, text, callbacks) {
       schedule.start_time || "00:00",
       text("set_start_time"),
       () => callbacks.pickTime(index, "start"),
-      false,
+      busy,
     ),
   );
-  row.append(start, endTimeControl(schedule, index, text, callbacks));
+  row.append(start, endTimeControl(schedule, index, text, callbacks, busy));
   body.append(row);
 
   const hint = node("div", "hint");
@@ -147,6 +156,7 @@ function scheduleBody(schedule, index, language, text, callbacks) {
     const name = names.get(day);
     const dayButton = node("button", "day");
     dayButton.type = "button";
+    dayButton.disabled = busy;
     dayButton.textContent = name.short;
     dayButton.title = name.long;
     dayButton.setAttribute("aria-label", name.long);
@@ -165,10 +175,12 @@ export function scheduleElement(
   language,
   text,
   callbacks,
+  busy,
 ) {
   const wrapper = node("div", `schedule${schedule.enabled ? "" : " inactive"}`);
   const header = node("div", "schedule-header");
   const toggle = actionButton("schedule-toggle", "", null);
+  toggle.disabled = busy;
   toggle.setAttribute("aria-expanded", String(!collapsed));
   const chevron = icon("mdi:chevron-right");
   chevron.classList.add("schedule-chevron");
@@ -190,12 +202,13 @@ export function scheduleElement(
   toggle.append(titleGroup);
   toggle.addEventListener("click", () => callbacks.toggleCollapsed(index));
   const remove = node("ha-icon-button");
+  remove.disabled = busy;
   remove.title = text("delete_schedule");
   remove.append(icon("mdi:delete"));
   remove.addEventListener("click", () => callbacks.remove(index));
   header.append(toggle, remove);
   wrapper.append(header);
-  const body = scheduleBody(schedule, index, language, text, callbacks);
+  const body = scheduleBody(schedule, index, language, text, callbacks, busy);
   body.hidden = collapsed;
   wrapper.append(body);
   return wrapper;
@@ -221,7 +234,6 @@ export function shellElement({ title, atLimit, dirty, busy, saving, text }) {
   const notice = node("div", "notice");
   notice.setAttribute("role", "status");
   card.append(notice);
-  if (busy) card.append(syncOverlay(saving, text));
   const style = node("style");
   style.textContent = CARD_STYLES;
   return {
@@ -248,10 +260,17 @@ function actionElementsFor({ atLimit, dirty, busy, saving, text }) {
   } else {
     add.disabled = busy;
   }
-  const apply = actionButton(
-    "schedule-apply",
-    saving ? text("applying") : text("apply_changes"),
-  );
+  const apply = actionButton("schedule-apply", "");
+  if (busy) {
+    const progress = node("ha-spinner");
+    progress.setAttribute("active", "");
+    apply.append(
+      progress,
+      document.createTextNode(saving ? text("applying") : text("syncing")),
+    );
+  } else {
+    apply.append(document.createTextNode(text("apply_changes")));
+  }
   apply.disabled = busy || !dirty;
   const revert = actionButton(
     "schedule-revert",
@@ -261,17 +280,6 @@ function actionElementsFor({ atLimit, dirty, busy, saving, text }) {
   revert.disabled = busy || !dirty;
   container.append(add, apply, revert);
   return { container, add, apply, revert };
-}
-
-function syncOverlay(saving, text) {
-  const overlay = node("div", "sync-overlay");
-  const progress = node("ha-circular-progress");
-  progress.setAttribute("active", "");
-  overlay.append(
-    progress,
-    document.createTextNode(saving ? text("applying") : text("syncing")),
-  );
-  return overlay;
 }
 
 export function emptyElement(message) {

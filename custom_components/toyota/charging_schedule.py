@@ -75,7 +75,6 @@ class _ScheduleBatch:
 class _ScheduleRollback:
     reported: Mapping[int, Mapping[str, Any]]
     updates: list[int]
-    deletes: list[int]
     original_error: Exception
 
 
@@ -405,7 +404,6 @@ async def _execute_schedule_batch(
 ) -> None:
     """Execute schedule operations serially and finish with one status refresh."""
     completed_updates: list[int] = []
-    completed_deletes: list[int] = []
     try:
         for item in batch.updates:
             await _write_and_wait(
@@ -424,7 +422,6 @@ async def _execute_schedule_batch(
                 "delete_charging_schedule",
                 {"schedule_id": schedule_id},
             )
-            completed_deletes.append(schedule_id)
     except Exception as err:
         await _restore_schedule_writes(
             hass,
@@ -433,7 +430,6 @@ async def _execute_schedule_batch(
             _ScheduleRollback(
                 batch.reported,
                 completed_updates,
-                completed_deletes,
                 err,
             ),
         )
@@ -455,14 +451,6 @@ async def _restore_schedule_writes(
                 entry_id,
                 vehicle,
                 "update_charging_schedule",
-                rollback.reported[schedule_id],
-            )
-        for schedule_id in reversed(rollback.deletes):
-            await _write_and_wait(
-                hass,
-                entry_id,
-                vehicle,
-                "create_charging_schedule",
                 rollback.reported[schedule_id],
             )
         await vehicle.refresh_electric_realtime_status()

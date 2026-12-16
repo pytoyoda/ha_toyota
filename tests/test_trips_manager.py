@@ -284,6 +284,71 @@ async def test_live_uuid_overlaps_persisted_id_without_refill(hass):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("reply", ["older", "undated", "unidentified"])
+async def test_delayed_route_preserves_newer_cached_trip(hass, reply):
+    """A change of ID alone cannot establish that a trip is newer."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    cached = {"id": "t02", "start_ts": "2026-04-26T07:02:00Z"}
+    mgr.cache.set("VIN1", [cached])
+    route = _trip_dict("t01" if reply == "older" else "t03")
+    if reply == "undated":
+        route["summary"]["startTs"] = None
+    if reply == "unidentified":
+        route["id"] = None
+    v = _make_vehicle([_trip_dict("t03")])
+    v.get_recent_trips.side_effect = [
+        [_wrap_as_trip(route)],
+        [_wrap_as_trip(_trip_dict("t03"))],
+    ]
+    decision = _make_decision(RefreshTrigger.NONE)
+
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1") == [cached]
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1")[0]["id"] == "t03"
+    assert v.get_recent_trips.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply", ["empty", "unusable", "older", "unchanged", "partial"])
+async def test_incomplete_gap_refill_retries_without_losing_saved_trip(hass, reply):
+    """A failed catch-up must keep the saved trip and allow a later retry."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    cached = {"id": "t02", "start_ts": "2026-04-26T07:02:00Z"}
+    mgr.cache.set("VIN1", [cached])
+    await mgr.cache.save()
+    mgr._followup_pending["VIN1"] = True
+    v = _make_vehicle([_trip_dict("t04")])
+    delta = [_wrap_as_trip(_trip_dict(t)) for t in ("t04", "t03")]
+    unusable = _trip_dict("t04")
+    unusable["summary"]["startLat"] = None
+    refill = {
+        "partial": [_wrap_as_trip(_trip_dict("t03"))],
+        "empty": [],
+        "unusable": [_wrap_as_trip(unusable)],
+        "older": [_wrap_as_trip(_trip_dict("t01"))],
+        "unchanged": [_wrap_as_trip(_trip_dict("t02"))],
+    }[reply]
+    v.get_recent_trips.side_effect = [delta, refill, delta, delta[:1]]
+    decision = _make_decision(RefreshTrigger.NONE)
+
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1") == [cached]
+    assert mgr._followup_pending["VIN1"] is True
+    reloaded = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await reloaded.async_setup()
+    assert reloaded.cache.get("VIN1") == [cached]
+
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1")[0]["id"] == "t04"
+    assert mgr._followup_pending["VIN1"] is False
+    limits = [call.kwargs["limit"] for call in v.get_recent_trips.await_args_list]
+    assert limits == [2, 1, 2, 1]
+
+
+@pytest.mark.asyncio
 async def test_failed_gap_refill_preserves_pending_stop(hass):
     """Two unseen trips require a refill. A failed refill is not success."""
     mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=3)

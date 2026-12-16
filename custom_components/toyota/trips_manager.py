@@ -55,9 +55,9 @@ TRIPS_LOOKBACK_DAYS = 90
 def _shape_sort_key(shape: dict) -> float:
     """Sortable epoch for a card-shaped trip; unknown timestamps sort last."""
     ts = shape.get("start_ts")
-    if isinstance(ts, str):
-        ts = dt_util.parse_datetime(ts)
     try:
+        if isinstance(ts, str):
+            ts = dt_util.parse_datetime(ts)
         return ts.timestamp()  # type: ignore[union-attr]
     except AttributeError, ValueError, OSError, OverflowError:
         return 0.0
@@ -353,16 +353,27 @@ class RecentTripsManager:
         trips = await vehicle.get_trips(from_date, to_date, full_route=True)
         return list(trips or [])[:limit]
 
-    async def _seed_cache(self, vehicle: Vehicle, vin: str, limit: int) -> bool:
-        """Fetch + commit (set + save); True on success.
+    async def _seed_cache(
+        self, vehicle: Vehicle, vin: str, limit: int, *, newest_seen: dict | None = None
+    ) -> bool:
+        """Replace the cache only when the automatic refill is usable.
 
-        On fetch failure the cache is untouched and False is returned so
-        callers can keep retry state (e.g. the underfilled one-shot) armed.
-        Caller must hold ``self._lock(vin)``.
+        A gap refill must catch up to the newest trip in the delta. A failed
+        refill leaves the cache and retry state intact. Caller holds the lock.
         """
         shapes = await self._fetch_shapes(vehicle, vin, limit)
-        if shapes is None:
+        if not shapes or not _top_trip_id(shapes):
             return False
+
+        cached = self._cache.get(vin)
+        if cached and _shape_sort_key(shapes[0]) < _shape_sort_key(cached[0]):
+            return False
+        if newest_seen is not None and (
+            self._cache.has_trip_id(vin, shapes[0]["id"])
+            or _shape_sort_key(shapes[0]) < _shape_sort_key(newest_seen)
+        ):
+            return False
+
         self._cache.set(vin, shapes)
         await self._cache.save()
         _LOGGER.debug(
@@ -379,29 +390,34 @@ class RecentTripsManager:
         Returns True if at least one new trip was added to the cache.
         """
         shapes = await self._fetch_shapes(vehicle, vin, DELTA_FETCH_LIMIT)
-        if shapes is None or not shapes:
+        cached = self._cache.get(vin)
+        if not shapes or not cached:
             return False
 
-        # Walk newest-first; collect shapes that are actually new.
+        # Routes can lag behind the summary. An unseen ID may belong to
+        # a trip older than the cache window. Shapes are newest first.
+        cached_start = _shape_sort_key(cached[0])
         new_shapes: list[dict] = []
-        seen_existing = False
         for shape in shapes:
             trip_id = shape.get("id")
-            if trip_id and self._cache.has_trip_id(vin, trip_id):
-                seen_existing = True
+            if not trip_id or self._cache.has_trip_id(vin, trip_id):
+                break
+            if _shape_sort_key(shape) < cached_start:
                 break
             new_shapes.append(shape)
 
         if not new_shapes:
             return False
 
-        if not seen_existing and len(new_shapes) >= DELTA_FETCH_LIMIT:
+        if len(new_shapes) >= DELTA_FETCH_LIMIT:
             # Both fetched trips are new with no overlap: gap (HA down or
             # missed cycles); reseed to catch up.
             _LOGGER.info(
                 "Toyota recent-trips gap detected for vin=...%s, refilling", vin[-6:]
             )
-            return await self._seed_cache(vehicle, vin, self._max)
+            return await self._seed_cache(
+                vehicle, vin, self._max, newest_seen=new_shapes[0]
+            )
 
         # Newest-first; reverse so that sequential prepends end with newest at 0.
         for shape in reversed(new_shapes):

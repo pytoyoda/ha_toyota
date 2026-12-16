@@ -6,9 +6,8 @@ One manager per config entry. Lifecycle:
   in ``hass.data[DOMAIN][f"{entry_id}_trips_state"]`` and tracks per-VIN
   followup-pending flags.
 - Per-VIN per-cycle: coordinator calls ``async_maybe_refresh(vehicle, vin,
-  decision)`` after ``_enact_decision`` returns. Manager decides whether to
-  fetch based on the decision's trigger (just_stopped / followup) and the
-  cache state (cold start vs steady state).
+  decision)`` after ``_enact_decision`` returns. Refresh when the trip
+  summary reveals an uncached trip, even if stop detection missed it.
 - Service / button: ``async_service_refresh(vin, vehicle, limit)`` discards
   the cache for that VIN and refetches ``limit`` trips, populating the
   cache. Works regardless of ``max_recent_trips`` config.
@@ -198,8 +197,8 @@ class RecentTripsManager:
           ``JUST_STOPPED`` mark followup-pending in case Toyota's
           summary endpoint is also lagging behind a freshly-driven
           trip.
-        - mismatch: there's a new trip we don't have. Cold-start when
-          cache empty; delta-fetch on stop triggers; otherwise no-op.
+        - mismatch: seed an empty cache. Otherwise keep stop-event checks
+          and also fetch when the summary reports an uncached trip.
         """
         latest_id = self._piggyback_latest_id(vehicle) if vin else None
         if latest_id is None:
@@ -229,29 +228,24 @@ class RecentTripsManager:
                     self._followup_pending[vin] = True
                 return
 
-            # Mismatch: there's a new trip we don't have.
-            await self._delta_fetch_on_stop_trigger(vehicle, vin, decision.trigger)
+            # A new trip can appear without a stop event (e.g. Corolla).
+            # A lagging summary can also point to an older cached trip.
+            trigger = decision.trigger
+            stop_check = trigger is RefreshTrigger.JUST_STOPPED or (
+                trigger is RefreshTrigger.JUST_STOPPED_FOLLOWUP
+                and self._followup_pending.get(vin, False)
+            )
+            if not stop_check and self._cache.has_trip_id(vin, latest_id):
+                return
+
+            yielded_new = await self._delta_fetch(vehicle, vin)
+            if yielded_new or trigger is RefreshTrigger.JUST_STOPPED:
+                self._followup_pending[vin] = not yielded_new
 
     async def _refill_underfilled(self, vehicle: Vehicle, vin: str) -> None:
         """Refill an under-filled cache once; keep the flag armed on failure."""
         if await self._seed_cache(vehicle, vin, self._max):
             self._underfilled_vins.discard(vin)
-
-    async def _delta_fetch_on_stop_trigger(
-        self, vehicle: Vehicle, vin: str, trigger: RefreshTrigger
-    ) -> None:
-        """Delta-fetch a new trip on stop-event triggers; no-op otherwise."""
-        if trigger is RefreshTrigger.JUST_STOPPED:
-            yielded_new = await self._delta_fetch(vehicle, vin)
-            self._followup_pending[vin] = not yielded_new
-        elif (
-            trigger is RefreshTrigger.JUST_STOPPED_FOLLOWUP
-            and self._followup_pending.get(vin)
-        ):
-            yielded_new = await self._delta_fetch(vehicle, vin)
-            self._followup_pending[vin] = (
-                False if yielded_new else self._followup_pending.get(vin, False)
-            )
 
     @staticmethod
     def _extract_trip_id(trip_obj) -> str | None:  # type: ignore[no-untyped-def]  # noqa: ANN001
@@ -306,6 +300,10 @@ class RecentTripsManager:
                 continue
             shape = to_card_shape(raw, alias)
             if shape is not None:
+                # Pytoyoda returns UUIDs in Python mode. Persisted IDs and
+                # the summary signal are strings, including after a restart.
+                if shape.get("id") is not None:
+                    shape["id"] = str(shape["id"])
                 out.append(shape)
         # The delta/dedup path walks the list newest-first; don't rely on the
         # endpoint's ordering for that invariant.
@@ -403,8 +401,7 @@ class RecentTripsManager:
             _LOGGER.info(
                 "Toyota recent-trips gap detected for vin=...%s, refilling", vin[-6:]
             )
-            await self._seed_cache(vehicle, vin, self._max)
-            return True
+            return await self._seed_cache(vehicle, vin, self._max)
 
         # Newest-first; reverse so that sequential prepends end with newest at 0.
         for shape in reversed(new_shapes):

@@ -165,6 +165,21 @@ async def test_refresh_one_vehicle_builds_fresh_data():
 
 
 @pytest.mark.asyncio
+async def test_odometer_change_defers_trips_even_with_status_refresh_disabled():
+    """The status trigger can be NONE even while the vehicle is moving."""
+    fetcher = make_fetcher()
+    fetcher.enable_status_refresh = False
+    fetcher.diag_bucket["last_odometer_km_per_vin"][VIN] = 42
+    await fetcher._refresh_one_vehicle(_with_odometer(43))
+    assert fetcher.diag_bucket["last_status_refresh_trigger_per_vin"][VIN] == "none"
+    assert fetcher.diag_bucket["was_moving_last_cycle_per_vin"][VIN] is True
+    fetcher.trips_manager.async_maybe_refresh.assert_not_awaited()
+
+    await fetcher._refresh_one_vehicle(_with_odometer(43))
+    fetcher.trips_manager.async_maybe_refresh.assert_awaited_once()
+
+
+@pytest.mark.asyncio
 async def test_refresh_one_vehicle_without_vin_skips_vin_state():
     fetcher = make_fetcher()
     data = await fetcher._refresh_one_vehicle(make_vehicle(vin=None))

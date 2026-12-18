@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Programe de încărcare",
+        "entity_not_found": "Entitate negăsită",
+        "max_schedules": "S-a atins limita de 5 programe",
+        "add_schedule": "Adaugă program",
+        "apply_changes": "Aplică modificările",
+        "applying": "Se aplică…",
+        "revert_changes": "Revino la valorile anterioare",
+        "schedule": "Program",
+        "new_schedule": "Program nou",
+        "delete_schedule": "Șterge programul",
+        "enabled": "Activat",
+        "start_time": "Oră de început",
+        "end_time": "Oră de sfârșit",
+        "active_days": "Zile active",
+        "set_start_time": "Setează ora de început",
+        "set_end_time": "Setează ora de sfârșit",
+        "cancel": "Anulează",
+        "set_time": "Setează ora",
+        "select_weekday": "Selectează cel puțin o zi",
+        "rejected": "Toyota a respins actualizarea",
+        "select_sensor": "Selectează senzorul programelor de încărcare",
+        "description": "Editează toate programele de încărcare ale unui vehicul Toyota",
+        "syncing": "Se sincronizează programele cu vehiculul…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Încălzire volan"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Setează ora de încărcare",
+      "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicul",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Zi a săptămânii",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Tip de încărcare",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Oră de început",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Oră de sfârșit",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Creează program de încărcare",
+      "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicul",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Activat",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tip de încărcare",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Zile",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Oră de început",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Oră de sfârșit",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Actualizează programul de încărcare",
+      "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicul",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID program",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Activat",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Tip de încărcare",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Zile",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Oră de început",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Oră de sfârșit",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Șterge programul de încărcare",
+      "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+      "fields": {
+        "device_id": {
+          "name": "Vehicul",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "ID program",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Aplică programele de încărcare",
+      "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+      "fields": {
+        "entity_id": {
+          "name": "Senzor de programe",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Programe",
+          "description": "Gestionează programele recurente de încărcare ale vehiculului."
+        }
       }
     }
   }

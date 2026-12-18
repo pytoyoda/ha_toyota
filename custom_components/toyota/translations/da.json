@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Opladningsplaner",
+        "entity_not_found": "Enhed ikke fundet",
+        "max_schedules": "Maksimalt 5 planer nået",
+        "add_schedule": "Tilføj plan",
+        "apply_changes": "Anvend ændringer",
+        "applying": "Anvender…",
+        "revert_changes": "Fortryd ændringer",
+        "schedule": "Plan",
+        "new_schedule": "Ny plan",
+        "delete_schedule": "Slet plan",
+        "enabled": "Aktiveret",
+        "start_time": "Starttid",
+        "end_time": "Sluttid",
+        "active_days": "Aktive dage",
+        "set_start_time": "Angiv starttid",
+        "set_end_time": "Angiv sluttid",
+        "cancel": "Annuller",
+        "set_time": "Angiv tid",
+        "select_weekday": "Vælg mindst én hverdag",
+        "rejected": "Toyota afviste opdateringen",
+        "select_sensor": "Vælg sensor for opladningsplaner",
+        "description": "Rediger alle opladningsplaner for et Toyota-køretøj",
+        "syncing": "Synkroniserer planer med køretøjet…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Rat opvarmning"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Angiv opladningstid",
+      "description": "Administrer køretøjets gentagne opladningsplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Køretøj",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Ugedag",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Opladningstype",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Opret opladningsplan",
+      "description": "Administrer køretøjets gentagne opladningsplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Køretøj",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Aktiveret",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Opladningstype",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dage",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Opdater opladningsplan",
+      "description": "Administrer køretøjets gentagne opladningsplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Køretøj",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Plan-ID",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Aktiveret",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Opladningstype",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dage",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Starttid",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Sluttid",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Slet opladningsplan",
+      "description": "Administrer køretøjets gentagne opladningsplaner.",
+      "fields": {
+        "device_id": {
+          "name": "Køretøj",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Plan-ID",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Anvend opladningsplaner",
+      "description": "Administrer køretøjets gentagne opladningsplaner.",
+      "fields": {
+        "entity_id": {
+          "name": "Plansensor",
+          "description": "Administrer køretøjets gentagne opladningsplaner.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Planer",
+          "description": "Administrer køretøjets gentagne opladningsplaner."
+        }
       }
     }
   }

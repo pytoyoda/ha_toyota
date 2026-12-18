@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Uzlādes grafiki",
+        "entity_not_found": "Vienība nav atrasta",
+        "max_schedules": "Sasniegts 5 grafiku limits",
+        "add_schedule": "Pievienot grafiku",
+        "apply_changes": "Lietot izmaiņas",
+        "applying": "Lieto…",
+        "revert_changes": "Atsaukt izmaiņas",
+        "schedule": "Grafiks",
+        "new_schedule": "Jauns grafiks",
+        "delete_schedule": "Dzēst grafiku",
+        "enabled": "Iespējots",
+        "start_time": "Sākuma laiks",
+        "end_time": "Beigu laiks",
+        "active_days": "Aktīvās dienas",
+        "set_start_time": "Iestatīt sākuma laiku",
+        "set_end_time": "Iestatīt beigu laiku",
+        "cancel": "Atcelt",
+        "set_time": "Iestatīt laiku",
+        "select_weekday": "Izvēlieties vismaz vienu dienu",
+        "rejected": "Toyota noraidīja atjauninājumu",
+        "select_sensor": "Izvēlieties uzlādes grafiku sensoru",
+        "description": "Rediģēt visus Toyota transportlīdzekļa uzlādes grafikus",
+        "syncing": "Grafiku sinhronizēšana ar transportlīdzekli…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Stūres sildītājs"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Iestatīt uzlādes laiku",
+      "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+      "fields": {
+        "device_id": {
+          "name": "Transportlīdzeklis",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Nedēļas diena",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Uzlādes veids",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Sākuma laiks",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Beigu laiks",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Izveidot uzlādes grafiku",
+      "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+      "fields": {
+        "device_id": {
+          "name": "Transportlīdzeklis",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Iespējots",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Uzlādes veids",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dienas",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Sākuma laiks",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Beigu laiks",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Atjaunināt uzlādes grafiku",
+      "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+      "fields": {
+        "device_id": {
+          "name": "Transportlīdzeklis",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Grafika ID",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Iespējots",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Uzlādes veids",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dienas",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Sākuma laiks",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Beigu laiks",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Dzēst uzlādes grafiku",
+      "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+      "fields": {
+        "device_id": {
+          "name": "Transportlīdzeklis",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Grafika ID",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Lietot uzlādes grafikus",
+      "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+      "fields": {
+        "entity_id": {
+          "name": "Grafiku sensors",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Grafiki",
+          "description": "Pārvaldiet transportlīdzekļa atkārtotos uzlādes grafikus."
+        }
       }
     }
   }

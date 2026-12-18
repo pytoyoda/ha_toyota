@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Įkrovimo tvarkaraščiai",
+        "entity_not_found": "Esybė nerasta",
+        "max_schedules": "Pasiektas 5 tvarkaraščių limitas",
+        "add_schedule": "Pridėti tvarkaraštį",
+        "apply_changes": "Taikyti pakeitimus",
+        "applying": "Taikoma…",
+        "revert_changes": "Atkurti pakeitimus",
+        "schedule": "Tvarkaraštis",
+        "new_schedule": "Naujas tvarkaraštis",
+        "delete_schedule": "Ištrinti tvarkaraštį",
+        "enabled": "Įjungta",
+        "start_time": "Pradžios laikas",
+        "end_time": "Pabaigos laikas",
+        "active_days": "Aktyvios dienos",
+        "set_start_time": "Nustatyti pradžios laiką",
+        "set_end_time": "Nustatyti pabaigos laiką",
+        "cancel": "Atšaukti",
+        "set_time": "Nustatyti laiką",
+        "select_weekday": "Pasirinkite bent vieną dieną",
+        "rejected": "Toyota atmetė atnaujinimą",
+        "select_sensor": "Pasirinkite įkrovimo tvarkaraščių jutiklį",
+        "description": "Redaguoti visus Toyota transporto priemonės įkrovimo tvarkaraščius",
+        "syncing": "Tvarkaraščiai sinchronizuojami su transporto priemone…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Vairo šildymas"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Nustatyti įkrovimo laiką",
+      "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+      "fields": {
+        "device_id": {
+          "name": "Transporto priemonė",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Savaitės diena",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Įkrovimo tipas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Pradžios laikas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Pabaigos laikas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Sukurti įkrovimo tvarkaraštį",
+      "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+      "fields": {
+        "device_id": {
+          "name": "Transporto priemonė",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Įjungta",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Įkrovimo tipas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dienos",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Pradžios laikas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Pabaigos laikas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Atnaujinti įkrovimo tvarkaraštį",
+      "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+      "fields": {
+        "device_id": {
+          "name": "Transporto priemonė",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Tvarkaraščio ID",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Įjungta",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Įkrovimo tipas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Dienos",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Pradžios laikas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Pabaigos laikas",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Ištrinti įkrovimo tvarkaraštį",
+      "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+      "fields": {
+        "device_id": {
+          "name": "Transporto priemonė",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Tvarkaraščio ID",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Taikyti įkrovimo tvarkaraščius",
+      "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+      "fields": {
+        "entity_id": {
+          "name": "Tvarkaraščio jutiklis",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Tvarkaraščiai",
+          "description": "Tvarkykite transporto priemonės pasikartojančius įkrovimo tvarkaraščius."
+        }
       }
     }
   }

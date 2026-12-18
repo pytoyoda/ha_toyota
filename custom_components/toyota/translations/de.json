@@ -51,6 +51,33 @@
         "lexus": "Lexus",
         "subaru": "Subaru"
       }
+    },
+    "charging_schedules_card": {
+      "options": {
+        "title": "Ladepläne",
+        "entity_not_found": "Entität nicht gefunden",
+        "max_schedules": "Maximal 5 Ladepläne erreicht",
+        "add_schedule": "Ladeplan hinzufügen",
+        "apply_changes": "Änderungen übernehmen",
+        "applying": "Wird übernommen…",
+        "revert_changes": "Änderungen verwerfen",
+        "schedule": "Ladeplan",
+        "new_schedule": "Neuer Ladeplan",
+        "delete_schedule": "Ladeplan löschen",
+        "enabled": "Aktiviert",
+        "start_time": "Startzeit",
+        "end_time": "Endzeit",
+        "active_days": "Aktive Tage",
+        "set_start_time": "Startzeit auswählen",
+        "set_end_time": "Endzeit auswählen",
+        "cancel": "Abbrechen",
+        "set_time": "Zeit setzen",
+        "select_weekday": "Mindestens einen Wochentag auswählen",
+        "rejected": "Toyota hat die Änderung abgelehnt",
+        "select_sensor": "Sensor für Ladepläne auswählen",
+        "description": "Alle Ladepläne eines Toyota-Fahrzeugs bearbeiten",
+        "syncing": "Ladepläne werden mit dem Fahrzeug synchronisiert…"
+      }
     }
   },
   "entity": {
@@ -309,6 +336,147 @@
     "switch": {
       "steering_heater": {
         "name": "Lenkradheizung"
+      }
+    }
+  },
+  "services": {
+    "set_charging_time": {
+      "name": "Ladezeit festlegen",
+      "description": "Ein einmaliges Ladefenster für einen ausgewählten Wochentag festlegen.",
+      "fields": {
+        "device_id": {
+          "name": "Fahrzeug",
+          "description": "Zu verwaltendes Fahrzeug.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "day": {
+          "name": "Wochentag",
+          "description": "Tag für das einmalige Ladefenster.",
+          "example": "MONDAY"
+        },
+        "charge_type": {
+          "name": "Ladeart",
+          "description": "Ladeart; andernfalls aus der Endzeit abgeleitet.",
+          "example": "startEnd"
+        },
+        "start_time": {
+          "name": "Startzeit",
+          "description": "Lokale Ladebeginnzeit.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Endzeit",
+          "description": "Optionale lokale Ladeendzeit.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "create_charging_schedule": {
+      "name": "Ladeplan erstellen",
+      "description": "Einen wiederkehrenden Ladeplan für das Fahrzeug erstellen.",
+      "fields": {
+        "device_id": {
+          "name": "Fahrzeug",
+          "description": "Zu verwaltendes Fahrzeug.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "enabled": {
+          "name": "Aktiviert",
+          "description": "Legt fest, ob der Ladeplan aktiviert ist.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Ladeart",
+          "description": "Ladeart; andernfalls aus der Endzeit abgeleitet.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Wochentage",
+          "description": "Tage, an denen der Ladeplan gilt.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Startzeit",
+          "description": "Lokale Ladebeginnzeit.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Endzeit",
+          "description": "Optionale lokale Ladeendzeit.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "update_charging_schedule": {
+      "name": "Ladeplan aktualisieren",
+      "description": "Einen bestehenden wiederkehrenden Ladeplan anhand der ID ersetzen.",
+      "fields": {
+        "device_id": {
+          "name": "Fahrzeug",
+          "description": "Zu verwaltendes Fahrzeug.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Ladeplan-ID",
+          "description": "ID des wiederkehrenden Ladeplans.",
+          "example": "1"
+        },
+        "enabled": {
+          "name": "Aktiviert",
+          "description": "Legt fest, ob der Ladeplan aktiviert ist.",
+          "example": "true"
+        },
+        "charge_type": {
+          "name": "Ladeart",
+          "description": "Ladeart; andernfalls aus der Endzeit abgeleitet.",
+          "example": "startEnd"
+        },
+        "days": {
+          "name": "Wochentage",
+          "description": "Tage, an denen der Ladeplan gilt.",
+          "example": "[mon, tue, wed, thu, fri]"
+        },
+        "start_time": {
+          "name": "Startzeit",
+          "description": "Lokale Ladebeginnzeit.",
+          "example": "22:00:00"
+        },
+        "end_time": {
+          "name": "Endzeit",
+          "description": "Optionale lokale Ladeendzeit.",
+          "example": "06:00:00"
+        }
+      }
+    },
+    "delete_charging_schedule": {
+      "name": "Ladeplan löschen",
+      "description": "Einen wiederkehrenden Ladeplan anhand der ID löschen.",
+      "fields": {
+        "device_id": {
+          "name": "Fahrzeug",
+          "description": "Zu verwaltendes Fahrzeug.",
+          "example": "0123456789abcdef0123456789abcdef"
+        },
+        "schedule_id": {
+          "name": "Ladeplan-ID",
+          "description": "ID des wiederkehrenden Ladeplans.",
+          "example": "1"
+        }
+      }
+    },
+    "apply_charging_schedules": {
+      "name": "Ladepläne übernehmen",
+      "description": "Den vollständigen gewünschten Satz wiederkehrender Ladepläne übernehmen.",
+      "fields": {
+        "entity_id": {
+          "name": "Sensor für Ladepläne",
+          "description": "Sensor der Ladepläne des Fahrzeugs.",
+          "example": "sensor.my_car_charging_schedules"
+        },
+        "schedules": {
+          "name": "Ladepläne",
+          "description": "Vollständige gewünschte Ladeplandefinitionen."
+        }
       }
     }
   }

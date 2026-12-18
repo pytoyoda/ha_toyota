@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from homeassistant.core import HassJob, HassJobType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_component import EntityComponent
@@ -312,6 +313,23 @@ async def test_second_command_invalidates_the_first_expiry_callback(hass) -> Non
     callbacks[0](datetime.now(UTC))
     assert entity.assumed_state is True
     assert entity.is_locked is False
+
+
+@pytest.mark.asyncio
+async def test_expiry_callback_runs_on_the_event_loop(hass) -> None:
+    """The expiry writes entity state, so it must not run in an executor."""
+    vehicle = _Vehicle(capabilities={"extended": True})
+    entity = _entity(hass, vehicle)
+    callbacks: list[object] = []
+
+    def schedule(_hass, _seconds, callback):
+        callbacks.append(callback)
+        return Mock()
+
+    with patch("custom_components.toyota.lock.async_call_later", side_effect=schedule):
+        await entity.async_lock()
+
+    assert HassJob(callbacks[0]).job_type is HassJobType.Callback
 
 
 @pytest.mark.asyncio

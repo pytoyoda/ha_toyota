@@ -355,6 +355,23 @@ def test_extra_state_attributes_none_without_settings(hass) -> None:
     assert entity.extra_state_attributes is None
 
 
+@pytest.mark.parametrize("status", ["stopped", "starting", "running", "stopping"])
+def test_extra_state_attributes_expose_the_backend_status(hass, status) -> None:
+    """The raw backend state tells a pending start from a running climate."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status=status),
+    )
+    entity = _entity(hass, vehicle)
+    assert entity.extra_state_attributes["remote_status"] == status
+
+
+def test_backend_status_is_shown_before_the_settings_read(hass) -> None:
+    """The status attribute does not wait for a climate_settings read."""
+    entity = _entity(hass, _Vehicle(climate_status=_climate_status(status="starting")))
+    assert entity.extra_state_attributes == {"remote_status": "starting"}
+
+
 # --- preset mode / temperature setters -----------------------------------
 
 
@@ -530,6 +547,34 @@ async def test_async_update_polls_only_when_climate_is_on(hass) -> None:
     await entity.async_update()
 
     vehicle.refresh_climate_status.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_async_update_polls_after_a_stop_until_the_backend_stops(hass) -> None:
+    """After a stop from HA, remote_status follows the car instead of going stale."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status="running"),
+        set_climate_response=_ok_response(),
+    )
+    entity = _entity(hass, vehicle)
+    entity._attr_hvac_mode = HVACMode.HEAT_COOL
+    await entity.async_turn_off()
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.extra_state_attributes["remote_status"] == "running"
+
+    async def _car_has_stopped(**_kwargs: object) -> None:
+        vehicle._endpoint_data["climate_status"] = _climate_status(status="stopped")
+
+    vehicle.update.side_effect = _car_has_stopped
+    await entity.async_update()
+    vehicle.refresh_climate_status.assert_awaited_once()
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.extra_state_attributes["remote_status"] == "stopped"
+
+    # Settled: no further polling while the climate stays off.
+    await entity.async_update()
+    vehicle.refresh_climate_status.assert_awaited_once()
 
 
 @pytest.mark.asyncio

@@ -422,12 +422,19 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
         independently controllable via ``select.*_seat_heater`` and
         ``switch.*_steering_wheel_heater`` entities (see select.py/switch.py).
         """
+        attrs: dict[str, Any] = {}
+        # The backend's own state (stopped/starting/running/stopping). The HVAC
+        # mode folds starting and running into "on", but a start the car never
+        # confirms sits in "starting" until Toyota drops it (about 2 minutes)
+        # and falls back to "stopped"; only "running" means the car is heating.
+        status = getattr(getattr(self.vehicle, "climate_status", None), "status", None)
+        if status is not None:
+            attrs["remote_status"] = status
         settings = getattr(self.vehicle, "climate_settings", None)
         if settings is None:
-            return None
+            return attrs or None
         heating = settings.heating_options
         seats = settings.seat_options
-        attrs: dict[str, Any] = {}
         if heating is not None:
             attrs["steering_heater"] = heating.steering_heater
         if seats is not None:
@@ -585,8 +592,15 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
             _LOGGER.exception("Error setting preset mode")
 
     async def async_update(self) -> None:
-        """Poll the car for fresh climate status (when climate is on)."""
-        if not self.climate_settings_on:
+        """Poll the car for fresh climate status until it settles.
+
+        Polls while climate is on, and also while the backend has not yet
+        reported ``stopped``: after a stop from HA the mode turns off at once,
+        but ``remote_status`` would otherwise keep the pre-stop value until the
+        next coordinator cycle.
+        """
+        status = getattr(getattr(self.vehicle, "climate_status", None), "status", None)
+        if not self.climate_settings_on and status in (None, "stopped"):
             return
         try:
             await self._poll_status()

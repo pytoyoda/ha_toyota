@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING
 
 from homeassistant.components.lock import LockEntity, LockEntityDescription
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
@@ -232,6 +234,7 @@ class ToyotaDoorLock(ToyotaBaseEntity, LockEntity):
             and timestamp >= self._command_started_at
         )
 
+    @callback
     def _expire_assumption(self, _now: datetime, generation: int) -> None:
         """Stop displaying an unconfirmed command after its bounded window."""
         if generation != self._command_generation or self._assumed_locked is None:
@@ -313,7 +316,7 @@ class ToyotaDoorLock(ToyotaBaseEntity, LockEntity):
             self._cancel_assumption = async_call_later(
                 self.hass,
                 _OPTIMISTIC_SECONDS,
-                lambda now: self._expire_assumption(now, generation),
+                partial(self._expire_assumption, generation=generation),
             )
             self.async_write_ha_state()
             await self._async_request_status_refresh()

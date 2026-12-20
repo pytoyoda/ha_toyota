@@ -39,6 +39,12 @@ from .utils import (
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=120)
+# Backend states that may still change on their own after a stop from HA. Any
+# other value (stopped, None, or one we do not know) ends the polling.
+_SETTLING_STATES = frozenset({"starting", "running", "stopping"})
+# Polls allowed while settling after a stop: 3 x SCAN_INTERVAL is 6 minutes,
+# one default coordinator cycle, which picks up the final state anyway.
+_MAX_POLLS_AFTER_STOP = 3
 
 # Command success code in the V2 climate-control response payload.
 CLIMATE_COMMAND_OK = "000000"
@@ -293,6 +299,7 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
         self._attr_rear_defrost = False
         self._attr_native_current_temperature = None
         self._attr_climate_status = False
+        self._polls_after_stop = 0
 
         # User-set target-temp / defrost are applied on the next climate START
         # (Tier A sends the full desired body). This flag marks them dirty so a
@@ -567,14 +574,23 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
     async def async_update(self) -> None:
         """Poll the car for fresh climate status until it settles.
 
-        Polls while climate is on, and also while the backend has not yet
-        reported ``stopped``: after a stop from HA the mode turns off at once,
-        but ``remote_status`` would otherwise keep the pre-stop value until the
-        next coordinator cycle.
+        Polls while climate is on. After a stop from HA the mode turns off at
+        once, but ``remote_status`` would otherwise keep the pre-stop value until
+        the next coordinator cycle, so polling continues while the backend still
+        reports a settling state (case-insensitive), at most
+        ``_MAX_POLLS_AFTER_STOP`` times. A stopped, missing or unknown state ends
+        it, so a parked car is never polled on a loop.
         """
-        status = getattr(getattr(self.vehicle, "climate_status", None), "status", None)
-        if not self.climate_settings_on and status in (None, "stopped"):
-            return
+        if self.climate_settings_on:
+            self._polls_after_stop = 0
+        else:
+            status = getattr(
+                getattr(self.vehicle, "climate_status", None), "status", None
+            )
+            settling = isinstance(status, str) and status.lower() in _SETTLING_STATES
+            if not settling or self._polls_after_stop >= _MAX_POLLS_AFTER_STOP:
+                return
+            self._polls_after_stop += 1
         try:
             await self._poll_status()
         except Exception:  # pylint: disable=W0718

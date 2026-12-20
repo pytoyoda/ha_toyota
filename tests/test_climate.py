@@ -578,6 +578,55 @@ async def test_async_update_polls_after_a_stop_until_the_backend_stops(hass) -> 
 
 
 @pytest.mark.asyncio
+async def test_async_update_after_a_stop_matches_the_status_case_insensitively(
+    hass,
+) -> None:
+    """The backend status is compared like pytoyoda does, ignoring case."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status="RUNNING"),
+    )
+    entity = _entity(hass, vehicle)
+    await entity.async_update()
+    vehicle.refresh_climate_status.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [None, "stopped", "STOPPED", "paused", ""])
+async def test_async_update_after_a_stop_skips_settled_and_unknown_states(
+    hass, status
+) -> None:
+    """A stopped, missing or unknown backend state never starts a poll."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status=status),
+    )
+    entity = _entity(hass, vehicle)
+    await entity.async_update()
+    vehicle.refresh_climate_status.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_async_update_after_a_stop_is_bounded(hass) -> None:
+    """A backend stuck in a settling state is polled at most three times."""
+    vehicle = _Vehicle(
+        climate_settings=_climate_settings(),
+        climate_status=_climate_status(status="stopping"),
+    )
+    entity = _entity(hass, vehicle)
+    for _ in range(6):
+        await entity.async_update()
+    assert vehicle.refresh_climate_status.await_count == 3
+
+    # Turning climate on again resets the budget for the next stop.
+    entity._attr_hvac_mode = HVACMode.HEAT_COOL
+    await entity.async_update()
+    entity._attr_hvac_mode = HVACMode.OFF
+    await entity.async_update()
+    assert vehicle.refresh_climate_status.await_count == 5
+
+
+@pytest.mark.asyncio
 async def test_async_update_polls_status_when_climate_is_on(hass) -> None:
     """When climate is on, async_update must refresh + reload climate_status."""
     vehicle = _Vehicle(

@@ -296,11 +296,16 @@ polling, the integration's smart strategy already picks the right moments
 ### Trip history
 
 Toyota only serves roughly the last 365 days of trips, and the recent-trips
-cache keeps just the latest few. The integration therefore also keeps a compact,
-permanent per-vehicle trip history in `.storage/toyota.trips_history.<entry_id>`:
+cache keeps just the latest few. The integration can therefore keep a compact,
+permanent per-vehicle trip history in `.storage/toyota.trips_history.<entry_id>`.
+This is **opt-in**: switch on _Keep a permanent trip history_ in the integration
+options (it stores timestamps and start/end coordinates indefinitely). While it
+is off nothing is stored and both services refuse to run.
 
 - Every trip that passes through the recent-trips cache is added automatically
-  (deduplicated by trip id, no extra API calls).
+  (needs _Recent trips to keep in cache_ > 0; deduplicated by trip id, no extra
+  API calls). Switching the option off stops the sync; stored data stays on
+  disk until you delete the storage file.
 - Each stored trip holds id, start/end time, start/end coordinates, stats
   (distance, duration, speed, fuel, EV time/distance), scores and a behaviour
   count. Route polylines are **not** stored (roughly 0.8 KB per trip).

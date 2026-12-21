@@ -22,6 +22,7 @@ from .const import (
     CONF_AUTO_DISABLED_STATUS_REFRESH,
     CONF_BRAND,
     CONF_ENABLE_STATUS_REFRESH,
+    CONF_ENABLE_TRIP_HISTORY,
     CONF_FAILED_WAKE_THRESHOLD,
     CONF_IDLE_WAKE_HOURS,
     CONF_MAX_CACHE_AGE_MINUTES,
@@ -33,6 +34,7 @@ from .const import (
     CONFIG_ENTRY_MINOR_VERSION,
     CONFIG_ENTRY_VERSION,
     DEFAULT_ENABLE_STATUS_REFRESH,
+    DEFAULT_ENABLE_TRIP_HISTORY,
     DEFAULT_FAILED_WAKE_THRESHOLD,
     DEFAULT_IDLE_WAKE_HOURS,
     DEFAULT_MAX_CACHE_AGE_MINUTES,
@@ -318,6 +320,13 @@ class ToyotaOptionsFlow(config_entries.OptionsFlow):
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
+                    vol.Required(
+                        CONF_ENABLE_TRIP_HISTORY,
+                        default=opts.get(
+                            CONF_ENABLE_TRIP_HISTORY,
+                            DEFAULT_ENABLE_TRIP_HISTORY,
+                        ),
+                    ): selector.BooleanSelector(),
                 }
             ),
         )

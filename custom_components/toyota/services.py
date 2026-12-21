@@ -11,8 +11,10 @@ from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+import voluptuous as vol
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 
 from .charging_schedule import async_register_schedule_services
 from .charging_time import async_register_charging_time_service
@@ -545,14 +547,18 @@ async def _handle_get_trip_history(
     hass: HomeAssistant, call: ServiceCall
 ) -> ServiceResponse:
     """Return the stored trip history (newest first)."""
-    from_date = str(call.data.get("from_date") or "")
-    if from_date:
+    from_date = ""
+    if call.data.get("from_date"):
         try:
-            date.fromisoformat(from_date[:10])
+            from_date = date.fromisoformat(str(call.data["from_date"])[:10]).isoformat()
         except ValueError as err:
             msg = "from_date must be YYYY-MM-DD"
             raise ServiceValidationError(msg) from err
-    include_location = bool(call.data.get("include_location", False))
+    try:
+        include_location = cv.boolean(call.data.get("include_location", False))
+    except vol.Invalid as err:
+        msg = "include_location must be a boolean"
+        raise ServiceValidationError(msg) from err
     trips: list[dict] = []
     for mgr, vin, _ in _history_targets(hass, call):
         for trip in mgr.history.get(vin):

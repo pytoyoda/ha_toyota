@@ -182,9 +182,13 @@ class RecentTripsManager:
         from_date = to_date - timedelta(days=days)
         alias = vehicle.alias if hasattr(vehicle, "alias") else None
         offset = fetched = added = pages = dropped = 0
-        async with self._lock(vin):
-            if not self._history.loaded:
-                await self._history.load()
+        # No per-VIN cache lock: the backfill never touches the rolling cache,
+        # and merging into the history is synchronous, so holding the lock for
+        # the whole paging loop would only stall the coordinator refresh.
+        if not self._history.loaded:
+            await self._history.load()
+        truncated = False
+        try:
             while pages < HISTORY_MAX_PAGES:
                 resp = await vehicle._api.get_trips(  # noqa: SLF001
                     vehicle.vin,
@@ -202,7 +206,11 @@ class RecentTripsManager:
                 shapes: list[dict] = []
                 for t in raw:
                     rd = self._raw_trip_dict(Trip(t, vehicle._metric))  # noqa: SLF001
-                    shape = to_card_shape(rd, alias) if rd is not None else None
+                    shape = (
+                        to_card_shape(rd, alias, require_gps=False)
+                        if rd is not None
+                        else None
+                    )
                     if shape is None:
                         dropped += 1
                         continue
@@ -213,6 +221,10 @@ class RecentTripsManager:
                     break
                 offset += HISTORY_PAGE_SIZE
                 await asyncio.sleep(HISTORY_PAGE_DELAY_S)
+            else:
+                truncated = True
+        finally:
+            # Keep the pages merged so far even if a later page fails.
             await self._history.save()
         trips = self._history.get(vin)
         _LOGGER.info(
@@ -230,7 +242,8 @@ class RecentTripsManager:
             "to_date": to_date.isoformat(),
             "pages": pages,
             "fetched": fetched,
-            "skipped_without_gps": dropped,
+            "skipped": dropped,
+            "truncated": truncated,
             "added": added,
             "total": len(trips),
             "first_trip": trips[-1]["start_ts"] if trips else None,
@@ -510,6 +523,9 @@ class RecentTripsManager:
             _LOGGER.info(
                 "Toyota recent-trips gap detected for vin=...%s, refilling", vin[-6:]
             )
+            # Trips older than the newest ``max`` would never reach the cache
+            # (and so never the permanent history); keep them in the history.
+            self._history.merge(vin, shapes)
             await self._seed_cache(vehicle, vin, self._max)
             return True
 

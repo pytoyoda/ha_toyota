@@ -407,7 +407,7 @@ fetch_trip_history:
           mode: box
     to_date:
       name: End date
-      description: Optional YYYY-MM-DD end of the window (default today). Use it to reach trips older than the API's one-year window.
+      description: Optional YYYY-MM-DD end of the window (default today).
       selector:
         text:
 
@@ -429,6 +429,7 @@ get_trip_history:
         text:
     include_location:
       name: Include start/end coordinates
+      description: Also return the start and end coordinates of each trip (off by default for privacy).
       default: false
       selector:
         boolean:

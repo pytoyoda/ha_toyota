@@ -265,9 +265,8 @@ Service fields:
 | `toyota.refresh_recent_trips`   | `limit`                                                                                                                                                                                          | -       | How many recent trips to fetch (1 - 50, required). Replaces the entire cache.                                      |
 | `toyota.start_climate`          | `temperature`, `front_defroster`, `rear_defogger`, `steering_heater`, `seat_heater_driver`, `seat_heater_passenger`, `seat_heater_rear_driver`, `seat_heater_rear_passenger`, `duration_minutes` | -       | All optional; any field left unset keeps the vehicle's last-read value. See below.                                 |
 | `toyota.get_trip_route`         | `trip_id`                                                                                                                                                                                        | -       | UUID of the cached trip whose route to return (required). Match the `id` field on an item in the sensor's `trips`. |
-
-| `toyota.fetch_trip_history` | `days`, `to_date` | `400` | How far back to look (1 - 1100 days) and an optional `YYYY-MM-DD` end of the window (default today). |
-| `toyota.get_trip_history` | `from_date`, `include_location` | - | Only trips starting on/after `from_date`; start/end coordinates are left out unless `include_location` is `true`. |
+| `toyota.fetch_trip_history`     | `days`, `to_date`                                                                                                                                                                                | `400`   | How far back to look (1 - 1100 days) and an optional `YYYY-MM-DD` end of the window (default today).               |
+| `toyota.get_trip_history`       | `from_date`, `include_location`                                                                                                                                                                  | -       | Only trips starting on/after `from_date`; start/end coordinates are left out unless `include_location` is `true`.  |
 
 `toyota.start_climate` fields, in detail:
 
@@ -305,8 +304,8 @@ permanent per-vehicle trip history in `.storage/toyota.trips_history.<entry_id>`
 - Each stored trip holds id, start/end time, start/end coordinates, stats
   (distance, duration, speed, fuel, EV time/distance), scores and a behaviour
   count. Route polylines are **not** stored (roughly 0.8 KB per trip).
-- Call `toyota.fetch_trip_history` once to backfill everything Toyota still
-  returns. It pages 50 trips per request with a short pause between requests
+- Call `toyota.fetch_trip_history` to backfill everything Toyota still
+  returns (re-run it after long downtime to close gaps). It pages 50 trips per request with a short pause between requests
   and returns a summary (`pages`, `fetched`, `added`, `total`, ...).
 - Read the history with `toyota.get_trip_history` (`return_response: true`).
   Coordinates are only included with `include_location: true`.

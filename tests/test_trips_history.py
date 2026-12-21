@@ -98,7 +98,8 @@ async def test_full_history_pages_until_short_page(hass, fake_trip):
     assert all(c.kwargs["summary"] is False for c in v._api.get_trips.await_args_list)
     assert all("route" not in c.kwargs for c in v._api.get_trips.await_args_list)
     assert (res["pages"], res["fetched"], res["added"], res["total"]) == (3, 5, 4, 4)
-    assert res["skipped_without_gps"] == 1
+    assert res["skipped"] == 1
+    assert res["truncated"] is False
     assert res["from_date"] == "2026-04-01"
     assert res["to_date"] == "2026-05-01"
     assert res["vin"] == f"...{VIN[-6:]}"
@@ -328,3 +329,82 @@ async def test_history_targets_skip_entries_without_manager(resolve):
     resolve["gone"] = [VIN]
     res = await services._handle_get_trip_history(hass, _call(device_id="d"))
     assert res["count"] == 0
+
+
+@pytest.mark.asyncio
+async def test_full_history_keeps_trips_without_gps(hass, fake_trip):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    await mgr.async_setup()
+    nogps = _trip_dict("t01")
+    nogps["summary"] = {**nogps["summary"], "startLat": None, "endLat": None}
+    res = await mgr.async_fetch_full_history(_history_vehicle([[nogps]]), VIN, 5)
+    assert (res["added"], res["skipped"]) == (1, 0)
+    stored = mgr.history.get(VIN)[0]
+    assert stored["stats"]["distance_m"] == 1000
+    assert "start" not in stored
+
+
+@pytest.mark.asyncio
+async def test_full_history_truncated_flag_and_partial_save(
+    hass, fake_trip, monkeypatch
+):
+    monkeypatch.setattr(trips_manager, "HISTORY_MAX_PAGES", 1)
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    await mgr.async_setup()
+    v = _history_vehicle([[_trip_dict("t01"), _trip_dict("t02")]])
+    assert (await mgr.async_fetch_full_history(v, VIN, 5))["truncated"] is True
+
+    # A failing later page still persists what was merged before it.
+    monkeypatch.setattr(trips_manager, "HISTORY_MAX_PAGES", 5)
+    v = _history_vehicle([[_trip_dict("t03"), _trip_dict("t04")]])
+    v._api.get_trips.side_effect = [
+        SimpleNamespace(
+            payload=SimpleNamespace(trips=[_trip_dict("t03"), _trip_dict("t04")])
+        ),
+        RuntimeError("api down"),
+    ]
+    with pytest.raises(RuntimeError):
+        await mgr.async_fetch_full_history(v, VIN, 5)
+    fresh = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    await fresh.async_setup()
+    assert fresh.history.count(VIN) == 4
+
+
+@pytest.mark.asyncio
+async def test_gap_reseed_keeps_fetched_trips_in_history(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    mgr.cache.set(VIN, [_shape("t01")])
+    v = SimpleNamespace(
+        alias="Car",
+        get_recent_trips=AsyncMock(
+            side_effect=lambda limit, **_: [
+                _wrap_as_trip(_trip_dict(i)) for i in ("t04", "t03", "t02")
+            ][:limit]
+        ),
+    )
+    async with mgr._lock(VIN):  # noqa: SLF001
+        await mgr._delta_fetch(v, VIN)  # noqa: SLF001
+    ids = {t["id"] for t in mgr.history.get(VIN)}
+    assert {"t04", "t03"} <= ids
+    assert [t["id"] for t in mgr.cache.get(VIN)] == ["t04"]
+
+
+@pytest.mark.asyncio
+async def test_get_trip_history_normalises_from_date_and_flag(resolve):
+    trips = [compact_trip(_shape("a", "2026-06-01T00:00:00+00:00"))]
+    hass = _hass_with(_store_with(trips))
+    resolve["e1"] = [VIN]
+    res = await services._handle_get_trip_history(
+        hass, _call(device_id="d", from_date="20260301", include_location="true")
+    )
+    assert res["count"] == 1
+    assert "start" in res["trips"][0]
+    res = await services._handle_get_trip_history(
+        hass, _call(device_id="d", include_location="false")
+    )
+    assert "start" not in res["trips"][0]
+    with pytest.raises(ServiceValidationError):
+        await services._handle_get_trip_history(
+            hass, _call(device_id="d", include_location="maybe")
+        )

@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Markera som ej nåbar efter N misslyckade uppvakningar",
           "max_cache_age_minutes": "Uppdatera statuscache om den är äldre än",
           "post_count_per_stop": "Uppvaknings-POST:ar per stopphändelse",
-          "max_recent_trips": "Senaste resor att spara i cache (0 = inaktiverat)"
+          "max_recent_trips": "Senaste resor att spara i cache (0 = inaktiverat)",
+          "enable_trip_history": "Spara en permanent resehistorik"
         },
         "data_description": {
           "polling_interval_minutes": "Hur ofta integrationen frågar Toyota efter ny data (0-1440 minuter; standard 6; 0 = inaktivera automatisk polling, använd endast de manuella uppdateringstjänsterna/knapparna). Lägre värden kan orsaka att hastighetsbegränsningar (rate limits) nås.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Om ett fordon slutar svara på uppvakningsförfrågningar detta antal gånger i rad markeras det som ej nåbart per VIN-nummer tills det visar tecken på liv (körhändelse, extern app-uppdatering, manuellt tjänsteanrop). Standard 3.",
           "max_cache_age_minutes": "Maximal acceptabel ålder på cachad statusdata innan en ny GET-förfrågan görs (5-180 minuter; standard 30). Obs: detta styr endast /v1/global/remote/status-slutpunkten, som innehåller dörr-, fönster-, lås- och huvstatus. Övrig data (vägmätare, bränsle, plats, etc.) hämtas varje cykel oberoende.",
           "post_count_per_stop": "Hur många uppvaknings-POST:ar som skickas när fordonet upptäcks ha precis stannat, en per koordinatorcykel. 1 = enstaka POST. 2 (standard) = ytterligare en POST i nästa cykel, vilket vanligtvis fångar status som användaren ändrar strax efter att ha stannat (låsa dörrarna, öppna bagageluckan, etc.) - dessa händelser utlöser nya modemrapporter som den andra POST:ens pollingloop hämtar. Högre värden hjälper sällan och tär på 12V-batteriet.",
-          "max_recent_trips": "Fyller en fordonsspecifik sensor för 'Senaste resor' med de senaste N resorna (ruttvägpunkter + statistik per resa), lämplig för anpassade reskort. 0 (standard) inaktiverar automatisk hämtning helt (inga extra API-anrop). 1-20 aktiverar automatisk hämtning vid stopphändelser; cachen överlever en omstart av HA. Tjänsten toyota.refresh_recent_trips och den fordonsspecifika knappen 'Uppdatera senaste resor' fungerar oavsett denna inställning, så du kan hålla automatisk hämtning avstängd och styra hämtningar via dagliga automatiseringar."
+          "max_recent_trips": "Fyller en fordonsspecifik sensor för 'Senaste resor' med de senaste N resorna (ruttvägpunkter + statistik per resa), lämplig för anpassade reskort. 0 (standard) inaktiverar automatisk hämtning helt (inga extra API-anrop). 1-20 aktiverar automatisk hämtning vid stopphändelser; cachen överlever en omstart av HA. Tjänsten toyota.refresh_recent_trips och den fordonsspecifika knappen 'Uppdatera senaste resor' fungerar oavsett denna inställning, så du kan hålla automatisk hämtning avstängd och styra hämtningar via dagliga automatiseringar.",
+          "enable_trip_history": "Av som standard. När den är på sparas varje resa som passerar cachen för senaste resor dessutom permanent i .storage (tidsstämplar, start-/slutkoordinater, statistik, poäng; inga rutter) och tjänsterna toyota.fetch_trip_history och toyota.get_trip_history blir tillgängliga. Kräver att ”senaste resor i cache” är > 0. Stängs den av stoppas synkroniseringen och tjänsterna inaktiveras; sparad data finns kvar tills du tar bort .storage/toyota.trips_history.*."
         }
       }
     }

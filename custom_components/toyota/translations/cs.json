@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Označit jako nedostupné po N neúspěšných probuzeních",
           "max_cache_age_minutes": "Obnovit mezipaměť stavu, pokud je starší než",
           "post_count_per_stop": "Počet probouzecích POST požadavků na zastavení",
-          "max_recent_trips": "Nedávné jízdy k uchování v mezipaměti (0 = vypnuto)"
+          "max_recent_trips": "Nedávné jízdy k uchování v mezipaměti (0 = vypnuto)",
+          "enable_trip_history": "Vést trvalou historii jízd"
         },
         "data_description": {
           "polling_interval_minutes": "Jak často integrace dotazuje Toyotu na nová data (0-1440 minut; výchozí 6; 0 = vypne automatické dotazování, používají se jen manuální služby/tlačítka obnovení). Nižší hodnoty mohou narazit na limity požadavků.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Pokud vozidlo tolikrát po sobě nereaguje na probouzecí požadavky, je označeno jako nedostupné (podle VIN), dokud nevykáže jakýkoli náznak života (jízda, obnovení z externí aplikace, manuální zavolání služby). Výchozí hodnota 3.",
           "max_cache_age_minutes": "Maximální přijatelné stáří dat stavu v mezipaměti před vyžádáním nového GET (5-180 minut; výchozí 30). Poznámka: toto ovládá pouze endpoint /v1/global/remote/status, který nese stav dveří, oken, zámků a kapoty. Ostatní data (tachometr, palivo, poloha atd.) se načítají každý cyklus nezávisle.",
           "post_count_per_stop": "Kolik probouzecích POST požadavků se odešle při detekci právě zastaveného vozidla, jeden za cyklus koordinátoru. 1 = jediný POST. 2 (výchozí) = další POST v následujícím cyklu, který typicky zachytí stav, který uživatel změní krátce po zastavení (zamknutí dveří, otevření kufru atd.) - tyto události spustí čerstvé hlášení modemu, které zachytí smyčka dotazování druhého POST. Vyšší hodnoty málokdy pomohou a zbytečně zatěžují 12V baterii.",
-          "max_recent_trips": "Naplní senzor 'Nedávné jízdy' pro dané vozidlo posledními N jízdami (body trasy + statistiky jízdy), vhodné pro vlastní karty journey-viewer. 0 (výchozí) úplně vypne automatické načítání (žádné další volání API). 1-20 zapne automatické načítání při událostech zastavení; mezipaměť přežije restart HA. Služba toyota.refresh_recent_trips a tlačítko 'Obnovit nedávné jízdy' pro dané vozidlo funguje bez ohledu na toto nastavení, takže automatické načítání můžete mít vypnuté a spouštět je přes denní automatizace."
+          "max_recent_trips": "Naplní senzor 'Nedávné jízdy' pro dané vozidlo posledními N jízdami (body trasy + statistiky jízdy), vhodné pro vlastní karty journey-viewer. 0 (výchozí) úplně vypne automatické načítání (žádné další volání API). 1-20 zapne automatické načítání při událostech zastavení; mezipaměť přežije restart HA. Služba toyota.refresh_recent_trips a tlačítko 'Obnovit nedávné jízdy' pro dané vozidlo funguje bez ohledu na toto nastavení, takže automatické načítání můžete mít vypnuté a spouštět je přes denní automatizace.",
+          "enable_trip_history": "Ve výchozím stavu vypnuto. Když je zapnuto, každá jízda procházející mezipamětí posledních jízd se navíc trvale uloží do .storage (časy, počáteční/koncové souřadnice, statistiky, hodnocení; bez tras) a zpřístupní se služby toyota.fetch_trip_history a toyota.get_trip_history. Vyžaduje „poslední jízdy v mezipaměti“ > 0. Vypnutím se zastaví synchronizace a služby se deaktivují; uložená data zůstanou, dokud nesmažete .storage/toyota.trips_history.*."
         }
       }
     }

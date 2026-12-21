@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Markeer als onbereikbaar na N mislukte wekpogingen",
           "max_cache_age_minutes": "Vernieuw statuscache indien ouder dan",
           "post_count_per_stop": "Wek-POSTs per stopgebeurtenis",
-          "max_recent_trips": "Recente ritten om in cache te bewaren (0 = uitgeschakeld)"
+          "max_recent_trips": "Recente ritten om in cache te bewaren (0 = uitgeschakeld)",
+          "enable_trip_history": "Permanente ritgeschiedenis bijhouden"
         },
         "data_description": {
           "polling_interval_minutes": "Hoe vaak de integratie Toyota bevraagt voor nieuwe gegevens (0-1440 minuten; standaard 6; 0 = automatisch pollen uitschakelen, gebruik alleen de handmatige vernieuwingsservices/-knoppen). Lagere waarden kunnen sneller tegen snelheidslimieten aanlopen.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Als een voertuig dit aantal keer op rij niet reageert op wekverzoeken, wordt het per VIN als onbereikbaar gemarkeerd totdat het enig teken van leven vertoont (rijgebeurtenis, vernieuwing via externe app, handmatige service-aanroep). Standaard 3.",
           "max_cache_age_minutes": "Maximale acceptabele leeftijd van de gecachte statusgegevens voordat een nieuwe GET wordt uitgevoerd (5-180 minuten; standaard 30). Let op: dit regelt alleen het /v1/global/remote/status-endpoint, dat deur-, raam-, slot- en motorkapstatus bevat. Andere gegevens (kilometerstand, brandstof, locatie, enz.) worden elke cyclus onafhankelijk opgehaald.",
           "post_count_per_stop": "Hoeveel wek-POSTs worden verstuurd wanneer het voertuig als net-gestopt wordt gedetecteerd, één per coördinatorcyclus. 1 = enkele POST. 2 (standaard) = een extra POST in de volgende cyclus, wat doorgaans status vastlegt die de gebruiker kort na het stoppen wijzigt (deuren vergrendelen, kofferbak openen, enz.) - die gebeurtenissen activeren nieuwe modemrapporten die de pollus van de tweede POST oppikt. Hogere waarden helpen zelden en verbruiken 12V-batterij.",
-          "max_recent_trips": "Vult een 'Recente ritten'-sensor per voertuig met de laatste N ritten (routepunten + statistieken per rit), geschikt voor journey-viewer custom cards. 0 (standaard) schakelt automatisch ophalen volledig uit (geen extra API-aanroepen). 1-20 schakelt automatisch ophalen in bij stopgebeurtenissen; de cache blijft behouden bij een HA-herstart. De service toyota.refresh_recent_trips en de knop 'Recente ritten vernieuwen' per voertuig werken ongeacht deze instelling, zodat u automatisch ophalen uit kunt laten staan en ophalingen via dagelijkse automatiseringen kunt aansturen."
+          "max_recent_trips": "Vult een 'Recente ritten'-sensor per voertuig met de laatste N ritten (routepunten + statistieken per rit), geschikt voor journey-viewer custom cards. 0 (standaard) schakelt automatisch ophalen volledig uit (geen extra API-aanroepen). 1-20 schakelt automatisch ophalen in bij stopgebeurtenissen; de cache blijft behouden bij een HA-herstart. De service toyota.refresh_recent_trips en de knop 'Recente ritten vernieuwen' per voertuig werken ongeacht deze instelling, zodat u automatisch ophalen uit kunt laten staan en ophalingen via dagelijkse automatiseringen kunt aansturen.",
+          "enable_trip_history": "Standaard uit. Wanneer ingeschakeld, wordt elke rit die door de cache met recente ritten gaat ook permanent opgeslagen in .storage (tijdstempels, start-/eindcoördinaten, statistieken, scores; geen routes) en worden de services toyota.fetch_trip_history en toyota.get_trip_history beschikbaar. Vereist dat 'recente ritten in cache' > 0 is. Uitschakelen stopt de synchronisatie en schakelt de services uit; opgeslagen gegevens blijven staan tot je .storage/toyota.trips_history.* verwijdert."
         }
       }
     }

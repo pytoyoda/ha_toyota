@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Marcar como inacessível após N tentativas de despertar falhadas",
           "max_cache_age_minutes": "Atualizar a cache de estado se for mais antiga do que",
           "post_count_per_stop": "Número de pedidos POST de despertar por paragem",
-          "max_recent_trips": "Viagens recentes a manter na cache (0 = desativado)"
+          "max_recent_trips": "Viagens recentes a manter na cache (0 = desativado)",
+          "enable_trip_history": "Manter um histórico permanente de viagens"
         },
         "data_description": {
           "polling_interval_minutes": "Com que frequência a integração consulta a Toyota para obter dados novos (0-1440 minutos; predefinição 6; 0 = desativa a consulta automática, usando apenas os serviços/botões de atualização manual). Valores mais baixos podem atingir limites de taxa.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Se um veículo deixar de responder a pedidos de despertar este número de vezes consecutivas, é marcado como inacessível por VIN até mostrar qualquer sinal de vida (evento de condução, atualização de aplicação externa, chamada manual ao serviço). Predefinição 3.",
           "max_cache_age_minutes": "Idade máxima aceitável dos dados de estado em cache antes de emitir um novo GET (5-180 minutos; predefinição 30). Nota: isto controla apenas o endpoint /v1/global/remote/status, que transporta o estado de portas, janelas, fechaduras e capô. Outros dados (quilometragem, combustível, localização, etc.) são obtidos em cada ciclo de forma independente.",
           "post_count_per_stop": "Quantos pedidos POST de despertar são enviados quando o veículo é detetado como tendo acabado de parar, um por ciclo do coordenador. 1 = um único POST. 2 (predefinição) = um POST adicional no ciclo seguinte, que normalmente capta alterações de estado que o utilizador faz pouco depois de parar (trancar as portas, abrir a bagageira, etc.) - estes eventos despoletam relatórios frescos do modem que o ciclo de consulta do segundo POST capta. Valores mais altos raramente ajudam e desgastam a bateria de 12V.",
-          "max_recent_trips": "Preenche um sensor 'Viagens recentes' por veículo com as últimas N viagens (pontos de rota + estatísticas por viagem), adequado para cartões personalizados journey-viewer. 0 (predefinição) desativa completamente a consulta automática (sem chamadas extra à API). 1-20 ativa a consulta automática em eventos de paragem; a cache sobrevive a um reinício do HA. O serviço toyota.refresh_recent_trips e o botão 'Atualizar viagens recentes' por veículo funcionam independentemente desta configuração, pelo que pode manter a consulta automática desativada e acionar consultas através de automações diárias."
+          "max_recent_trips": "Preenche um sensor 'Viagens recentes' por veículo com as últimas N viagens (pontos de rota + estatísticas por viagem), adequado para cartões personalizados journey-viewer. 0 (predefinição) desativa completamente a consulta automática (sem chamadas extra à API). 1-20 ativa a consulta automática em eventos de paragem; a cache sobrevive a um reinício do HA. O serviço toyota.refresh_recent_trips e o botão 'Atualizar viagens recentes' por veículo funcionam independentemente desta configuração, pelo que pode manter a consulta automática desativada e acionar consultas através de automações diárias.",
+          "enable_trip_history": "Desativado por predefinição. Quando ativo, cada viagem que passa pela cache de viagens recentes é também guardada de forma permanente em .storage (carimbos de data/hora, coordenadas de início/fim, estatísticas, pontuações; sem rotas) e os serviços toyota.fetch_trip_history e toyota.get_trip_history ficam disponíveis. Requer que as «viagens recentes a manter em cache» sejam > 0. Ao desativar, a sincronização para e os serviços ficam desativados; os dados guardados permanecem até eliminares .storage/toyota.trips_history.*."
         }
       }
     }

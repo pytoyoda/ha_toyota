@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
@@ -515,3 +516,33 @@ async def test_gap_rescue_falls_back_when_page_fetch_fails(hass, monkeypatch):
     monkeypatch.setattr(mgr, "_fetch_shapes", AsyncMock(return_value=None))
     await mgr._rescue_gap_into_history(object(), VIN, shapes)  # noqa: SLF001
     assert mgr.history.count(VIN) == 2
+
+
+@pytest.mark.asyncio
+async def test_backfill_rejects_parallel_run_but_not_cache_refresh(hass, fake_trip):
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
+    await mgr.async_setup()
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def slow_get_trips(*_a, **_k):
+        started.set()
+        await release.wait()
+        return SimpleNamespace(payload=SimpleNamespace(trips=[]))
+
+    v = _history_vehicle([])
+    v._api.get_trips = slow_get_trips
+    first = asyncio.create_task(mgr.async_fetch_full_history(v, VIN, 5))
+    await started.wait()
+
+    with pytest.raises(HomeAssistantError, match="already running"):
+        await mgr.async_fetch_full_history(v, VIN, 5)
+    # The cache lock stays free, so the coordinator refresh is not stalled.
+    assert not mgr._lock(VIN).locked()  # noqa: SLF001
+    # Another VIN is independent.
+    assert not mgr._backfill_locks.setdefault("OTHER", asyncio.Lock()).locked()  # noqa: SLF001
+
+    release.set()
+    await first
+    assert not mgr._backfill_locks[VIN].locked()  # noqa: SLF001

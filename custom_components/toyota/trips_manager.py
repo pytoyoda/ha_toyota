@@ -28,10 +28,12 @@ from homeassistant.util import dt as dt_util
 
 from .refresh_strategy import RefreshTrigger
 from .trips_cache import TripsCacheStore
+from .trips_history import TripsHistoryStore
 from .trips_transform import to_card_shape
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    from datetime import date
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -51,6 +53,11 @@ DELTA_FETCH_LIMIT = 2
 # endpoint is date-windowed, so a window is mandatory; 90 days is what
 # pytoyoda itself uses for ``Vehicle.get_last_trip()``.
 TRIPS_LOOKBACK_DAYS = 90
+
+# Full-history paging (toyota.fetch_trip_history), see trips_history.py.
+HISTORY_PAGE_SIZE = 50
+HISTORY_MAX_PAGES = 80
+HISTORY_PAGE_DELAY_S = 1.0
 
 
 def _shape_sort_key(shape: dict) -> float:
@@ -86,6 +93,7 @@ class RecentTripsManager:
         self._entry_id = entry.entry_id
         self._max = max_recent_trips
         self._cache = TripsCacheStore(hass, entry.entry_id)
+        self._history = TripsHistoryStore(hass, entry.entry_id)
         # In-memory state: per-VIN dict tracking whether a JUST_STOPPED tick
         # produced no new trip (so we should also fetch on JUST_STOPPED_FOLLOWUP).
         # Lost on restart; that's fine since on restart we have no signal to
@@ -113,6 +121,9 @@ class RecentTripsManager:
         Idempotent; safe to call repeatedly.
         """
         await self._cache.load()
+        await self._history.load()
+        if self._sync_history_from_cache():
+            await self._history.save()
         mutated = False
         for vin in list(self._cache.known_vins()):
             before = len(self._cache.get(vin))
@@ -123,12 +134,108 @@ class RecentTripsManager:
             if 0 < after < self._max:
                 self._underfilled_vins.add(vin)
         if mutated:
-            await self._cache.save()
+            await self._save_cache()
 
     @property
     def cache(self) -> TripsCacheStore:
         """Direct access to the cache store. Read-only contract for sensors."""
         return self._cache
+
+    @property
+    def history(self) -> TripsHistoryStore:
+        """Permanent trip history store."""
+        return self._history
+
+    def _sync_history_from_cache(self) -> int:
+        """Merge every cached trip into the permanent history store."""
+        added = 0
+        for vin in self._cache.known_vins():
+            added += self._history.merge(vin, self._cache.get(vin))
+        return added
+
+    async def _save_cache(self) -> None:
+        """Persist the rolling cache, then mirror new trips into history."""
+        await self._cache.save()
+        try:
+            if self._history.loaded and self._sync_history_from_cache():
+                await self._history.save()
+        except Exception:
+            _LOGGER.exception("Toyota trips history sync failed")
+
+    async def async_fetch_full_history(
+        self,
+        vehicle: Vehicle,
+        vin: str,
+        days: int,
+        end_date: date | None = None,
+    ) -> dict:
+        """Page through every trip Toyota returns for the last ``days`` days.
+
+        The recent-trips path asks for one page of <= 50 trips in a 90-day
+        window. Here we walk the whole window with offset paging, without
+        route polylines, and merge everything into the permanent history
+        store.
+        """
+        from pytoyoda.models.trips import Trip  # noqa: PLC0415
+
+        to_date = end_date or dt_util.now().date()
+        from_date = to_date - timedelta(days=days)
+        alias = vehicle.alias if hasattr(vehicle, "alias") else None
+        offset = fetched = added = pages = dropped = 0
+        async with self._lock(vin):
+            if not self._history.loaded:
+                await self._history.load()
+            while pages < HISTORY_MAX_PAGES:
+                resp = await vehicle._api.get_trips(  # noqa: SLF001
+                    vehicle.vin,
+                    from_date,
+                    to_date,
+                    summary=False,
+                    limit=HISTORY_PAGE_SIZE,
+                    offset=offset,
+                )
+                pages += 1
+                payload = getattr(resp, "payload", None)
+                raw = list(getattr(payload, "trips", None) or [])
+                if not raw:
+                    break
+                shapes: list[dict] = []
+                for t in raw:
+                    rd = self._raw_trip_dict(Trip(t, vehicle._metric))  # noqa: SLF001
+                    shape = to_card_shape(rd, alias) if rd is not None else None
+                    if shape is None:
+                        dropped += 1
+                        continue
+                    shapes.append(shape)
+                fetched += len(raw)
+                added += self._history.merge(vin, shapes)
+                if len(raw) < HISTORY_PAGE_SIZE:
+                    break
+                offset += HISTORY_PAGE_SIZE
+                await asyncio.sleep(HISTORY_PAGE_DELAY_S)
+            await self._history.save()
+        trips = self._history.get(vin)
+        _LOGGER.info(
+            "Toyota trip history vin=...%s: %d pages, %d fetched, %d new, %d total",
+            vin[-6:],
+            pages,
+            fetched,
+            added,
+            len(trips),
+        )
+        return {
+            "vin": f"...{vin[-6:]}",
+            "days": days,
+            "from_date": from_date.isoformat(),
+            "to_date": to_date.isoformat(),
+            "pages": pages,
+            "fetched": fetched,
+            "skipped_without_gps": dropped,
+            "added": added,
+            "total": len(trips),
+            "first_trip": trips[-1]["start_ts"] if trips else None,
+            "last_trip": trips[0]["start_ts"] if trips else None,
+        }
 
     @property
     def max_recent_trips(self) -> int:
@@ -152,7 +259,7 @@ class RecentTripsManager:
         """
         mutated = self._cache.prune_to(known_vins)
         if mutated:
-            await self._cache.save()
+            await self._save_cache()
         return mutated
 
     def _piggyback_latest_id(self, vehicle: Vehicle) -> str | None:
@@ -284,7 +391,7 @@ class RecentTripsManager:
                 # Fetch failed; keep prior cache rather than nuking it.
                 return len(self._cache.get(vin))
             self._cache.set(vin, shapes)
-            await self._cache.save()
+            await self._save_cache()
             return len(shapes)
 
     async def _fetch_shapes(
@@ -366,7 +473,7 @@ class RecentTripsManager:
         if shapes is None:
             return False
         self._cache.set(vin, shapes)
-        await self._cache.save()
+        await self._save_cache()
         _LOGGER.debug(
             "Toyota recent-trips seeded vin=...%s with %d trips (limit=%d)",
             vin[-6:],
@@ -409,7 +516,7 @@ class RecentTripsManager:
         # Newest-first; reverse so that sequential prepends end with newest at 0.
         for shape in reversed(new_shapes):
             self._cache.append(vin, shape, self._max)
-        await self._cache.save()
+        await self._save_cache()
         _LOGGER.debug(
             "Toyota recent-trips delta vin=...%s appended %d new trip(s)",
             vin[-6:],

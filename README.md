@@ -254,6 +254,8 @@ status support).
 | `toyota.delete_charging_schedule`         | Deletes one recurring vehicle charging schedule by ID. See [Charging schedules](#charging-schedules).                                                                  |
 | `toyota.start_climate`                    | Sends temperature, defrost, steering-wheel heater and/or seat-heater levels as **one** consolidated climate-control start - see the [climate quota warning](#climate). |
 | `toyota.get_trip_route`                   | Read-only: returns the cached GPS route polyline for a single cached trip, by trip id.                                                                                 |
+| `toyota.fetch_trip_history`               | One-time backfill: pages through every trip Toyota still serves and stores it permanently. See [Trip history](#trip-history).                                          |
+| `toyota.get_trip_history`                 | Read-only: returns the stored trip history (newest first) as a response. See [Trip history](#trip-history).                                                            |
 
 Service fields:
 
@@ -263,6 +265,9 @@ Service fields:
 | `toyota.refresh_recent_trips`   | `limit`                                                                                                                                                                                          | -       | How many recent trips to fetch (1 - 50, required). Replaces the entire cache.                                      |
 | `toyota.start_climate`          | `temperature`, `front_defroster`, `rear_defogger`, `steering_heater`, `seat_heater_driver`, `seat_heater_passenger`, `seat_heater_rear_driver`, `seat_heater_rear_passenger`, `duration_minutes` | -       | All optional; any field left unset keeps the vehicle's last-read value. See below.                                 |
 | `toyota.get_trip_route`         | `trip_id`                                                                                                                                                                                        | -       | UUID of the cached trip whose route to return (required). Match the `id` field on an item in the sensor's `trips`. |
+
+| `toyota.fetch_trip_history` | `days`, `to_date` | `400` | How far back to look (1 - 1100 days) and an optional `YYYY-MM-DD` end of the window (default today). |
+| `toyota.get_trip_history` | `from_date`, `include_location` | - | Only trips starting on/after `from_date`; start/end coordinates are left out unless `include_location` is `true`. |
 
 `toyota.start_climate` fields, in detail:
 
@@ -288,6 +293,23 @@ Use sparingly: `refresh_vehicle_status` and `refresh_electric_realtime_status`
 each use a small amount of cellular airtime and 12 V battery. For routine
 polling, the integration's smart strategy already picks the right moments
 (see below).
+
+### Trip history
+
+Toyota only serves roughly the last 365 days of trips, and the recent-trips
+cache keeps just the latest few. The integration therefore also keeps a compact,
+permanent per-vehicle trip history in `.storage/toyota.trips_history.<entry_id>`:
+
+- Every trip that passes through the recent-trips cache is added automatically
+  (deduplicated by trip id, no extra API calls).
+- Each stored trip holds id, start/end time, start/end coordinates, stats
+  (distance, duration, speed, fuel, EV time/distance), scores and a behaviour
+  count. Route polylines are **not** stored (roughly 0.8 KB per trip).
+- Call `toyota.fetch_trip_history` once to backfill everything Toyota still
+  returns. It pages 50 trips per request with a short pause between requests
+  and returns a summary (`pages`, `fetched`, `added`, `total`, ...).
+- Read the history with `toyota.get_trip_history` (`return_response: true`).
+  Coordinates are only included with `include_location: true`.
 
 ### Charging schedules
 

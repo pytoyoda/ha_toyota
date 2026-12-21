@@ -24,6 +24,7 @@ import logging
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .refresh_strategy import RefreshTrigger
@@ -116,6 +117,11 @@ class RecentTripsManager:
         # racing a service/button call can issue duplicate trip-history
         # calls and last-writer-wins on the cache + _followup_pending state.
         self._locks: dict[str, asyncio.Lock] = {}
+        # Separate per-VIN locks for the trip-history backfill. It never touches
+        # the rolling cache, so it must not share ``_locks`` (that would stall
+        # the coordinator refresh for the whole backfill), but two backfills
+        # of the same VIN must not page against Toyota in parallel.
+        self._backfill_locks: dict[str, asyncio.Lock] = {}
 
     async def async_setup(self) -> None:
         """Load the on-disk cache, trim VINs over max, mark under-filled VINs.
@@ -212,14 +218,28 @@ class RecentTripsManager:
         days: int,
         end_date: date | None = None,
     ) -> dict:
+        """Run the backfill unless one is already running for ``vin``."""
+        lock = self._backfill_locks.setdefault(vin, asyncio.Lock())
+        if lock.locked():
+            msg = "A trip history backfill is already running for this vehicle"
+            raise HomeAssistantError(msg)
+        async with lock:
+            return await self._backfill_history(vehicle, vin, days, end_date)
+
+    async def _backfill_history(
+        self,
+        vehicle: Vehicle,
+        vin: str,
+        days: int,
+        end_date: date | None,
+    ) -> dict:
         """Page through every trip Toyota returns for the last ``days`` days.
 
         The recent-trips path asks for one page of <= 50 trips in a 90-day
         window. Here we walk the whole window with offset paging, without
         route polylines, and merge everything into the permanent history
-        store. No per-VIN cache lock is held: the backfill never touches the
-        rolling cache and merging is synchronous, so the lock would only stall
-        the coordinator refresh.
+        store. The cache lock is deliberately not held (the backfill never touches
+        the rolling cache); see ``_backfill_locks``.
         """
         to_date = end_date or dt_util.now().date()
         window = (to_date - timedelta(days=days), to_date)

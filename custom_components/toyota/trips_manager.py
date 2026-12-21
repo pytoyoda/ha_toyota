@@ -509,6 +509,14 @@ class RecentTripsManager:
         )
         return True
 
+    async def _rescue_gap_into_history(
+        self, vehicle: Vehicle, vin: str, fallback: list[dict]
+    ) -> None:
+        """Merge up to one page of recent trips into the history and save it."""
+        shapes = await self._fetch_shapes(vehicle, vin, HISTORY_PAGE_SIZE)
+        if self._history.merge(vin, shapes or fallback):
+            await self._history.save()
+
     async def _delta_fetch(self, vehicle: Vehicle, vin: str) -> bool:
         """Fetch DELTA_FETCH_LIMIT trips, dedup, append. Caller holds the lock.
 
@@ -537,10 +545,12 @@ class RecentTripsManager:
             _LOGGER.info(
                 "Toyota recent-trips gap detected for vin=...%s, refilling", vin[-6:]
             )
-            # Trips older than the newest ``max`` would never reach the cache
-            # (and so never the permanent history); keep them in the history.
+            # Missed trips beyond the newest ``max`` would never reach the
+            # cache, and so never the permanent history. Pull one page of
+            # them into the history now and persist it explicitly (the
+            # reseed's cache sync would find nothing new and skip the save).
             if self._history_enabled:
-                self._history.merge(vin, shapes)
+                await self._rescue_gap_into_history(vehicle, vin, shapes)
             await self._seed_cache(vehicle, vin, self._max)
             return True
 

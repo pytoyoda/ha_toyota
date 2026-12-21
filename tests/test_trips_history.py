@@ -473,3 +473,45 @@ async def test_services_refuse_when_history_disabled(resolve, handler):
     resolve["e1"] = [VIN]
     with pytest.raises(ServiceValidationError, match="disabled"):
         await getattr(services, handler)(hass, _call(device_id="d"))
+
+
+def _gap_vehicle(ids):
+    return SimpleNamespace(
+        alias="Car",
+        get_recent_trips=AsyncMock(
+            side_effect=lambda limit, **_: [_wrap_as_trip(_trip_dict(i)) for i in ids][
+                :limit
+            ]
+        ),
+    )
+
+
+@pytest.mark.asyncio
+async def test_gap_rescue_covers_missed_trips_and_is_persisted(hass):
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=3, history_enabled=True
+    )
+    await mgr.async_setup()
+    mgr.cache.set(VIN, [_shape("t01")])
+    v = _gap_vehicle(["t09", "t08", "t07", "t06", "t05", "t04"])
+    async with mgr._lock(VIN):  # noqa: SLF001
+        await mgr._delta_fetch(v, VIN)  # noqa: SLF001
+
+    fresh = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=3, history_enabled=True
+    )
+    await fresh.async_setup()  # simulated restart
+    ids = {t["id"] for t in fresh.history.get(VIN)}
+    assert {"t04", "t05", "t06", "t07", "t08", "t09"} <= ids
+
+
+@pytest.mark.asyncio
+async def test_gap_rescue_falls_back_when_page_fetch_fails(hass, monkeypatch):
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=1, history_enabled=True
+    )
+    await mgr.async_setup()
+    shapes = [_shape("t03"), _shape("t02")]
+    monkeypatch.setattr(mgr, "_fetch_shapes", AsyncMock(return_value=None))
+    await mgr._rescue_gap_into_history(object(), VIN, shapes)  # noqa: SLF001
+    assert mgr.history.count(VIN) == 2

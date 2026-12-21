@@ -114,9 +114,9 @@ def to_card_shape(
 ) -> dict | None:
     """Map a pytoyoda _TripModel dict to the journey-viewer-card Trip shape.
 
-    Returns None if the trip has no summary, or if its summary is missing
-    either start or end coordinates - we can't render a trip with no
-    start/end timestamps or coordinates.
+    Returns None if the trip has no summary, or (unless ``require_gps`` is
+    False) if its summary is missing either start or end coordinates - we
+    can't render a trip with no start/end timestamps or coordinates.
 
     Args:
         trip_dict: Result of ``_TripModel.model_dump(by_alias=True)`` or the

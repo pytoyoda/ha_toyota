@@ -254,7 +254,7 @@ status support).
 | `toyota.delete_charging_schedule`         | Deletes one recurring vehicle charging schedule by ID. See [Charging schedules](#charging-schedules).                                                                  |
 | `toyota.start_climate`                    | Sends temperature, defrost, steering-wheel heater and/or seat-heater levels as **one** consolidated climate-control start - see the [climate quota warning](#climate). |
 | `toyota.get_trip_route`                   | Read-only: returns the cached GPS route polyline for a single cached trip, by trip id.                                                                                 |
-| `toyota.fetch_trip_history`               | One-time backfill: pages through every trip Toyota still serves and stores it permanently. See [Trip history](#trip-history).                                          |
+| `toyota.fetch_trip_history`               | Backfill: pages through every trip Toyota still serves and stores it permanently. See [Trip history](#trip-history).                                                   |
 | `toyota.get_trip_history`                 | Read-only: returns the stored trip history (newest first) as a response. See [Trip history](#trip-history).                                                            |
 
 Service fields:
@@ -312,6 +312,8 @@ is off nothing is stored and both services refuse to run.
 - Call `toyota.fetch_trip_history` to backfill everything Toyota still
   returns (re-run it after long downtime to close gaps). It pages 50 trips per request with a short pause between requests
   and returns a summary (`pages`, `fetched`, `added`, `total`, ...).
+- Trips without GPS data never enter the cache, so only the backfill stores
+  them.
 - Read the history with `toyota.get_trip_history` (`return_response: true`).
   Coordinates are only included with `include_location: true`.
 

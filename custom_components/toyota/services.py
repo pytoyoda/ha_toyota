@@ -549,32 +549,47 @@ async def _handle_fetch_trip_history(
     return {"results": results}
 
 
+def _parse_from_date(raw: object) -> str:
+    """Return ``raw`` normalised to YYYY-MM-DD ('' when unset)."""
+    if not raw:
+        return ""
+    try:
+        return date.fromisoformat(str(raw)[:10]).isoformat()
+    except ValueError as err:
+        msg = "from_date must be YYYY-MM-DD"
+        raise ServiceValidationError(msg) from err
+
+
+def _parse_include_location(raw: object) -> bool:
+    """Return the include_location flag as a bool (strings like "false" work)."""
+    try:
+        return cv.boolean(raw)
+    except vol.Invalid as err:
+        msg = "include_location must be a boolean"
+        raise ServiceValidationError(msg) from err
+
+
+def _public_trip(trip: dict, *, include_location: bool) -> dict:
+    """Copy of a stored trip, without coordinates unless asked for."""
+    item = dict(trip)
+    if not include_location:
+        item.pop("start", None)
+        item.pop("end", None)
+    return item
+
+
 async def _handle_get_trip_history(
     hass: HomeAssistant, call: ServiceCall
 ) -> ServiceResponse:
     """Return the stored trip history (newest first)."""
-    from_date = ""
-    if call.data.get("from_date"):
-        try:
-            from_date = date.fromisoformat(str(call.data["from_date"])[:10]).isoformat()
-        except ValueError as err:
-            msg = "from_date must be YYYY-MM-DD"
-            raise ServiceValidationError(msg) from err
-    try:
-        include_location = cv.boolean(call.data.get("include_location", False))
-    except vol.Invalid as err:
-        msg = "include_location must be a boolean"
-        raise ServiceValidationError(msg) from err
-    trips: list[dict] = []
-    for mgr, vin, _ in _history_targets(hass, call):
-        for trip in mgr.history.get(vin):
-            if from_date and (trip.get("start_ts") or "") < from_date:
-                continue
-            item = dict(trip)
-            if not include_location:
-                item.pop("start", None)
-                item.pop("end", None)
-            trips.append(item)
+    from_date = _parse_from_date(call.data.get("from_date"))
+    include_location = _parse_include_location(call.data.get("include_location", False))
+    trips = [
+        _public_trip(trip, include_location=include_location)
+        for mgr, vin, _ in _history_targets(hass, call)
+        for trip in mgr.history.get(vin)
+        if (trip.get("start_ts") or "") >= from_date
+    ]
     trips.sort(key=lambda t: t.get("start_ts") or "", reverse=True)
     return {
         "count": len(trips),

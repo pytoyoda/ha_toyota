@@ -341,7 +341,7 @@ async def test_full_history_keeps_trips_without_gps(hass, fake_trip):
     assert (res["added"], res["skipped"]) == (1, 0)
     stored = mgr.history.get(VIN)[0]
     assert stored["stats"]["distance_m"] == 1000
-    assert "start" not in stored
+    assert stored["start"] is None
 
 
 @pytest.mark.asyncio

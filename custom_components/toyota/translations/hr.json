@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Označi kao nedostupno nakon N neuspjelih budenja",
           "max_cache_age_minutes": "Osvježi predmemoriju statusa ako je starija od",
           "post_count_per_stop": "POST zahtjevi za budenje po događaju zaustavljanja",
-          "max_recent_trips": "Broj nedavnih putovanja pohranjenih u predmemoriji (0 = onemogućeno)"
+          "max_recent_trips": "Broj nedavnih putovanja pohranjenih u predmemoriji (0 = onemogućeno)",
+          "enable_trip_history": "Čuvaj trajnu povijest putovanja"
         },
         "data_description": {
           "polling_interval_minutes": "Koliko često integracija dohvaća nove podatke od Toyote (0-1440 minuta; zadano 6; 0 = onemogućuje automatsko dohvaćanje, koriste se samo usluge/gumbi za ručno osvježavanje). Niže vrijednosti mogu doseći ograničenja brzine zahtjeva.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Ako vozilo prestane odgovarati na zahtjeve za budenje ovoliko puta zaredom, označava se kao nedostupno po VIN-u dok ne pokaže ikakav znak života (događaj vožnje, osvježavanje putem vanjske aplikacije, ručni poziv usluge). Zadano 3.",
           "max_cache_age_minutes": "Maksimalna prihvatljiva starost predmemoriranih podataka o statusu prije slanja novog GET zahtjeva (5-180 minuta; zadano 30). Napomena: ovo kontrolira samo krajnju točku /v1/global/remote/status, koja nosi stanje vrata, prozora, brave i haube. Ostali podaci (kilometraža, gorivo, lokacija itd.) dohvaćaju se u svakom ciklusu neovisno.",
           "post_count_per_stop": "Koliko POST zahtjeva za budenje poslati kada se vozilo otkrije kao „upravo zaustavljeno”, jedan po ciklusu koordinatora. 1 = jedan POST. 2 (zadano) = dodatni POST u sljedećem ciklusu, koji obično uhvati stanje koje korisnik promijeni kratko nakon zaustavljanja (zaključavanje vrata, otvaranje prtljažnika itd.) - ti događaji pokreću nova izvješća modema koja petlja dohvaćanja drugog POST-a uhvati. Veće vrijednosti rijetko pomažu i troše 12V bateriju.",
-          "max_recent_trips": "Popunjava senzor „Nedavna putovanja” po vozilu s posljednjih N putovanja (točke rute + statistika po putovanju), pogodno za prilagođene kartice za pregled putovanja. 0 (zadano) potpuno onemogućuje automatsko dohvaćanje (nema dodatnih API poziva). 1-20 omogućuje automatsko dohvaćanje na događaje zaustavljanja; predmemorija opstaje nakon ponovnog pokretanja HA. Usluga toyota.refresh_recent_trips i gumb „Osvježi nedavna putovanja” po vozilu rade bez obzira na ovu postavku, tako da automatsko dohvaćanje možete držati isključenim i pokretati dohvaćanja putem dnevnih automatizacija."
+          "max_recent_trips": "Popunjava senzor „Nedavna putovanja” po vozilu s posljednjih N putovanja (točke rute + statistika po putovanju), pogodno za prilagođene kartice za pregled putovanja. 0 (zadano) potpuno onemogućuje automatsko dohvaćanje (nema dodatnih API poziva). 1-20 omogućuje automatsko dohvaćanje na događaje zaustavljanja; predmemorija opstaje nakon ponovnog pokretanja HA. Usluga toyota.refresh_recent_trips i gumb „Osvježi nedavna putovanja” po vozilu rade bez obzira na ovu postavku, tako da automatsko dohvaćanje možete držati isključenim i pokretati dohvaćanja putem dnevnih automatizacija.",
+          "enable_trip_history": "Prema zadanim postavkama isključeno. Kada je uključeno, svako putovanje koje prođe kroz predmemoriju nedavnih putovanja dodatno se trajno sprema u .storage (vremenske oznake, početne/završne koordinate, statistika, ocjene; bez ruta), a usluge toyota.fetch_trip_history i toyota.get_trip_history postaju dostupne. Zahtijeva da „nedavna putovanja u predmemoriji” budu > 0. Isključivanjem se zaustavlja sinkronizacija i onemogućuju usluge; spremljeni podaci ostaju dok ne izbrišete .storage/toyota.trips_history.*."
         }
       }
     }

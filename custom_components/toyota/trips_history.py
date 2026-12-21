@@ -34,10 +34,9 @@ def _plain(value: object) -> object:
     if isinstance(value, (list, tuple)):
         return [_plain(v) for v in value]
     if hasattr(value, "model_dump"):
-        return _plain(value.model_dump(mode="python"))
-    if hasattr(value, "isoformat"):
-        return value.isoformat()
-    return str(value)
+        value = value.model_dump(mode="python")
+        return _plain(value)
+    return _iso(value)
 
 
 def compact_trip(shape: dict) -> dict | None:

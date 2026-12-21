@@ -176,6 +176,35 @@ class RecentTripsManager:
         except Exception:
             _LOGGER.exception("Toyota trips history sync failed")
 
+    async def _fetch_history_page(
+        self, vehicle: Vehicle, window: tuple[date, date], offset: int
+    ) -> list:
+        """Return one page of raw trips (no routes) from Toyota's trips endpoint."""
+        resp = await vehicle._api.get_trips(  # noqa: SLF001
+            vehicle.vin,
+            *window,
+            summary=False,
+            limit=HISTORY_PAGE_SIZE,
+            offset=offset,
+        )
+        payload = getattr(resp, "payload", None)
+        return list(getattr(payload, "trips", None) or [])
+
+    def _history_shapes(self, vehicle: Vehicle, raw: list) -> tuple[list[dict], int]:
+        """Transform raw trips; return (shapes, number of untransformable)."""
+        from pytoyoda.models.trips import Trip  # noqa: PLC0415
+
+        alias = vehicle.alias if hasattr(vehicle, "alias") else None
+        shapes: list[dict] = []
+        for t in raw:
+            rd = self._raw_trip_dict(Trip(t, vehicle._metric))  # noqa: SLF001
+            shape = (
+                to_card_shape(rd, alias, require_gps=False) if rd is not None else None
+            )
+            if shape is not None:
+                shapes.append(shape)
+        return shapes, len(raw) - len(shapes)
+
     async def async_fetch_full_history(
         self,
         vehicle: Vehicle,
@@ -188,77 +217,52 @@ class RecentTripsManager:
         The recent-trips path asks for one page of <= 50 trips in a 90-day
         window. Here we walk the whole window with offset paging, without
         route polylines, and merge everything into the permanent history
-        store.
+        store. No per-VIN cache lock is held: the backfill never touches the
+        rolling cache and merging is synchronous, so the lock would only stall
+        the coordinator refresh.
         """
-        from pytoyoda.models.trips import Trip  # noqa: PLC0415
-
         to_date = end_date or dt_util.now().date()
-        from_date = to_date - timedelta(days=days)
-        alias = vehicle.alias if hasattr(vehicle, "alias") else None
-        offset = fetched = added = pages = dropped = 0
-        # No per-VIN cache lock: the backfill never touches the rolling cache,
-        # and merging into the history is synchronous, so holding the lock for
-        # the whole paging loop would only stall the coordinator refresh.
+        window = (to_date - timedelta(days=days), to_date)
+        stats = {"pages": 0, "fetched": 0, "skipped": 0, "added": 0}
         if not self._history.loaded:
             await self._history.load()
         truncated = False
         try:
-            while pages < HISTORY_MAX_PAGES:
-                resp = await vehicle._api.get_trips(  # noqa: SLF001
-                    vehicle.vin,
-                    from_date,
-                    to_date,
-                    summary=False,
-                    limit=HISTORY_PAGE_SIZE,
-                    offset=offset,
+            while stats["pages"] < HISTORY_MAX_PAGES:
+                raw = await self._fetch_history_page(
+                    vehicle, window, stats["pages"] * HISTORY_PAGE_SIZE
                 )
-                pages += 1
-                payload = getattr(resp, "payload", None)
-                raw = list(getattr(payload, "trips", None) or [])
-                if not raw:
-                    break
-                shapes: list[dict] = []
-                for t in raw:
-                    rd = self._raw_trip_dict(Trip(t, vehicle._metric))  # noqa: SLF001
-                    shape = (
-                        to_card_shape(rd, alias, require_gps=False)
-                        if rd is not None
-                        else None
-                    )
-                    if shape is None:
-                        dropped += 1
-                        continue
-                    shapes.append(shape)
-                fetched += len(raw)
-                added += self._history.merge(vin, shapes)
+                stats["pages"] += 1
+                shapes, skipped = self._history_shapes(vehicle, raw)
+                stats["fetched"] += len(raw)
+                stats["skipped"] += skipped
+                stats["added"] += self._history.merge(vin, shapes)
                 if len(raw) < HISTORY_PAGE_SIZE:
                     break
-                offset += HISTORY_PAGE_SIZE
                 await asyncio.sleep(HISTORY_PAGE_DELAY_S)
             else:
                 truncated = True
         finally:
             # Keep the pages merged so far even if a later page fails.
             await self._history.save()
+        return self._history_result(
+            vin, days, window, {**stats, "truncated": truncated}
+        )
+
+    def _history_result(
+        self, vin: str, days: int, window: tuple[date, date], stats: dict
+    ) -> dict:
+        """Log and build the summary returned by the backfill."""
         trips = self._history.get(vin)
         _LOGGER.info(
-            "Toyota trip history vin=...%s: %d pages, %d fetched, %d new, %d total",
-            vin[-6:],
-            pages,
-            fetched,
-            added,
-            len(trips),
+            "Toyota trip history vin=...%s: %s, %d total", vin[-6:], stats, len(trips)
         )
         return {
             "vin": f"...{vin[-6:]}",
             "days": days,
-            "from_date": from_date.isoformat(),
-            "to_date": to_date.isoformat(),
-            "pages": pages,
-            "fetched": fetched,
-            "skipped": dropped,
-            "truncated": truncated,
-            "added": added,
+            "from_date": window[0].isoformat(),
+            "to_date": window[1].isoformat(),
+            **stats,
             "total": len(trips),
             "first_trip": trips[-1]["start_ts"] if trips else None,
             "last_trip": trips[0]["start_ts"] if trips else None,

@@ -498,6 +498,12 @@ def _history_targets(
         coord = hass.data[DOMAIN].get(entry_id)
         if mgr is None:
             continue
+        if not mgr.history_enabled:
+            msg = (
+                "Trip history is disabled. Enable 'Keep a permanent trip "
+                "history' in the Toyota integration options first."
+            )
+            raise ServiceValidationError(msg)
         for vin in vins:
             vehicle = (
                 _find_vehicle_by_vin(coord.data, vin) if coord and coord.data else None

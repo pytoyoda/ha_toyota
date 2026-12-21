@@ -86,12 +86,18 @@ class RecentTripsManager:
     """
 
     def __init__(
-        self, hass: HomeAssistant, entry: ConfigEntry, max_recent_trips: int
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry,
+        max_recent_trips: int,
+        *,
+        history_enabled: bool = False,
     ) -> None:
         """Bind the manager to a config entry and current options."""
         self._hass = hass
         self._entry_id = entry.entry_id
         self._max = max_recent_trips
+        self._history_enabled = history_enabled
         self._cache = TripsCacheStore(hass, entry.entry_id)
         self._history = TripsHistoryStore(hass, entry.entry_id)
         # In-memory state: per-VIN dict tracking whether a JUST_STOPPED tick
@@ -121,7 +127,8 @@ class RecentTripsManager:
         Idempotent; safe to call repeatedly.
         """
         await self._cache.load()
-        await self._history.load()
+        if self._history_enabled:
+            await self._history.load()
         if self._sync_history_from_cache():
             await self._history.save()
         mutated = False
@@ -142,6 +149,11 @@ class RecentTripsManager:
         return self._cache
 
     @property
+    def history_enabled(self) -> bool:
+        """Whether the opt-in permanent trip history is switched on."""
+        return self._history_enabled
+
+    @property
     def history(self) -> TripsHistoryStore:
         """Permanent trip history store."""
         return self._history
@@ -149,6 +161,8 @@ class RecentTripsManager:
     def _sync_history_from_cache(self) -> int:
         """Merge every cached trip into the permanent history store."""
         added = 0
+        if not self._history_enabled:
+            return added
         for vin in self._cache.known_vins():
             added += self._history.merge(vin, self._cache.get(vin))
         return added
@@ -525,7 +539,8 @@ class RecentTripsManager:
             )
             # Trips older than the newest ``max`` would never reach the cache
             # (and so never the permanent history); keep them in the history.
-            self._history.merge(vin, shapes)
+            if self._history_enabled:
+                self._history.merge(vin, shapes)
             await self._seed_cache(vehicle, vin, self._max)
             return True
 

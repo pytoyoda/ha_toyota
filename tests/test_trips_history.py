@@ -82,7 +82,9 @@ def fake_trip(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_full_history_pages_until_short_page(hass, fake_trip):
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     pages = [
         [_trip_dict("t01"), _trip_dict("t02")],
@@ -113,7 +115,9 @@ async def test_full_history_pages_until_short_page(hass, fake_trip):
 
 @pytest.mark.asyncio
 async def test_full_history_stops_on_empty_page(hass, fake_trip):
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     v = _history_vehicle([[]])
     res = await mgr.async_fetch_full_history(v, VIN, 10)
@@ -123,7 +127,9 @@ async def test_full_history_stops_on_empty_page(hass, fake_trip):
 
 @pytest.mark.asyncio
 async def test_cache_saves_mirror_into_history(hass):
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     mgr.cache.set(VIN, [_shape("a"), _shape("b")])
     await mgr._save_cache()  # noqa: SLF001
@@ -136,12 +142,16 @@ async def test_cache_saves_mirror_into_history(hass):
 
 @pytest.mark.asyncio
 async def test_setup_backfills_history_from_existing_cache(hass):
-    first = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    first = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await first.async_setup()
     first.cache.set(VIN, [_shape("a")])
     await first.cache.save()  # cache written without history (pre-upgrade state)
 
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     assert mgr.history.count(VIN) == 1
 
@@ -175,7 +185,7 @@ def _store_with(trips: list[dict]):
     store = SimpleNamespace(
         get=lambda _vin: sorted(trips, key=lambda t: t["start_ts"], reverse=True)
     )
-    return SimpleNamespace(history=store)
+    return SimpleNamespace(history=store, history_enabled=True)
 
 
 @pytest.mark.asyncio
@@ -221,7 +231,10 @@ async def test_get_trip_history_validation(resolve):
 
 @pytest.mark.asyncio
 async def test_fetch_trip_history_handler(resolve, monkeypatch):
-    mgr = SimpleNamespace(async_fetch_full_history=AsyncMock(return_value={"ok": 1}))
+    mgr = SimpleNamespace(
+        history_enabled=True,
+        async_fetch_full_history=AsyncMock(return_value={"ok": 1}),
+    )
     vehicle = SimpleNamespace(vin=VIN)
     hass = _hass_with(mgr, vehicle)
     resolve["e1"] = [VIN]
@@ -251,7 +264,7 @@ async def test_fetch_trip_history_handler(resolve, monkeypatch):
     ],
 )
 async def test_fetch_trip_history_rejects_bad_input(resolve, data):
-    hass = _hass_with(SimpleNamespace())
+    hass = _hass_with(SimpleNamespace(history_enabled=True))
     resolve["e1"] = [VIN]
     with pytest.raises(ServiceValidationError):
         await services._handle_fetch_trip_history(hass, _call(device_id="d", **data))
@@ -259,7 +272,7 @@ async def test_fetch_trip_history_rejects_bad_input(resolve, data):
 
 @pytest.mark.asyncio
 async def test_fetch_trip_history_skips_unloaded_vehicle(resolve):
-    mgr = SimpleNamespace(async_fetch_full_history=AsyncMock())
+    mgr = SimpleNamespace(history_enabled=True, async_fetch_full_history=AsyncMock())
     hass = _hass_with(mgr, None)
     resolve["e1"] = [VIN]
     res = await services._handle_fetch_trip_history(hass, _call(device_id="d"))
@@ -299,7 +312,9 @@ def test_compact_trip_makes_values_json_friendly():
 
 @pytest.mark.asyncio
 async def test_history_sync_failure_does_not_break_cache_save(hass, monkeypatch):
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     monkeypatch.setattr(
         mgr.history, "merge", MagicMock(side_effect=RuntimeError("disk"))
@@ -313,7 +328,9 @@ async def test_full_history_is_capped_and_loads_store_lazily(
     hass, fake_trip, monkeypatch
 ):
     monkeypatch.setattr(trips_manager, "HISTORY_MAX_PAGES", 2)
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)  # no setup
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )  # no setup
     v = _history_vehicle(
         [[_trip_dict("t01"), _trip_dict("t02")], [_trip_dict("t03"), _trip_dict("t04")]]
     )
@@ -333,7 +350,9 @@ async def test_history_targets_skip_entries_without_manager(resolve):
 
 @pytest.mark.asyncio
 async def test_full_history_keeps_trips_without_gps(hass, fake_trip):
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     nogps = _trip_dict("t01")
     nogps["summary"] = {**nogps["summary"], "startLat": None, "endLat": None}
@@ -349,7 +368,9 @@ async def test_full_history_truncated_flag_and_partial_save(
     hass, fake_trip, monkeypatch
 ):
     monkeypatch.setattr(trips_manager, "HISTORY_MAX_PAGES", 1)
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await mgr.async_setup()
     v = _history_vehicle([[_trip_dict("t01"), _trip_dict("t02")]])
     assert (await mgr.async_fetch_full_history(v, VIN, 5))["truncated"] is True
@@ -365,14 +386,18 @@ async def test_full_history_truncated_flag_and_partial_save(
     ]
     with pytest.raises(RuntimeError):
         await mgr.async_fetch_full_history(v, VIN, 5)
-    fresh = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    fresh = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=5, history_enabled=True
+    )
     await fresh.async_setup()
     assert fresh.history.count(VIN) == 4
 
 
 @pytest.mark.asyncio
 async def test_gap_reseed_keeps_fetched_trips_in_history(hass):
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=1, history_enabled=True
+    )
     await mgr.async_setup()
     mgr.cache.set(VIN, [_shape("t01")])
     v = SimpleNamespace(
@@ -408,3 +433,43 @@ async def test_get_trip_history_normalises_from_date_and_flag(resolve):
         await services._handle_get_trip_history(
             hass, _call(device_id="d", include_location="maybe")
         )
+
+
+@pytest.mark.asyncio
+async def test_history_is_off_by_default_and_does_not_sync(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
+    assert mgr.history_enabled is False
+    await mgr.async_setup()
+    mgr.cache.set(VIN, [_shape("a")])
+    await mgr._save_cache()  # noqa: SLF001
+    assert mgr.history.loaded is False
+    assert mgr.history.count(VIN) == 0
+
+
+@pytest.mark.asyncio
+async def test_gap_reseed_skips_history_when_disabled(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    mgr.cache.set(VIN, [_shape("t01")])
+    v = SimpleNamespace(
+        alias="Car",
+        get_recent_trips=AsyncMock(
+            side_effect=lambda limit, **_: [
+                _wrap_as_trip(_trip_dict(i)) for i in ("t04", "t03", "t02")
+            ][:limit]
+        ),
+    )
+    async with mgr._lock(VIN):  # noqa: SLF001
+        await mgr._delta_fetch(v, VIN)  # noqa: SLF001
+    assert mgr.history.count(VIN) == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "handler", ["_handle_get_trip_history", "_handle_fetch_trip_history"]
+)
+async def test_services_refuse_when_history_disabled(resolve, handler):
+    hass = _hass_with(SimpleNamespace(history_enabled=False))
+    resolve["e1"] = [VIN]
+    with pytest.raises(ServiceValidationError, match="disabled"):
+        await getattr(services, handler)(hass, _call(device_id="d"))

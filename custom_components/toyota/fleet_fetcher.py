@@ -297,18 +297,16 @@ class FleetDataFetcher(StatusRefreshMixin):
             await self._enact_decision(vehicle, vin, state, decision, service_timeout)
             self._persist_status_for_cache(vehicle, vin)
 
-        # Recent-trips manager. No-op when CONF_MAX_RECENT_TRIPS is 0
-        # (auto-fetch disabled). Independent of the /status decision; uses the
-        # same trigger info so we fetch trips only on stop-event ticks
-        # (just_stopped + conditional followup).
-        await self.trips_manager.async_maybe_refresh(vehicle, vin, decision)
-
-        # Movement / sensor state.
+        # A disabled status refresh or a higher-priority status trigger can
+        # mask movement. Gate automatic route fetches on the odometer too.
         state.was_moving_last_cycle = (
             state.last_odometer_km is not None
             and odometer_km is not None
             and odometer_km != state.last_odometer_km
         )
+        if not state.was_moving_last_cycle:
+            await self.trips_manager.async_maybe_refresh(vehicle, vin, decision)
+
         state.last_odometer_km = odometer_km
         if vin:
             self._persist_cycle_state(vin, state, decision)

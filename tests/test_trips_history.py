@@ -13,11 +13,12 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.toyota import services, trips_manager
 from custom_components.toyota.const import DOMAIN
+from custom_components.toyota.refresh_strategy import RefreshTrigger
 from custom_components.toyota.trips_history import TripsHistoryStore, compact_trip
 from custom_components.toyota.trips_manager import RecentTripsManager
 
 from ._fleet_helpers import VIN
-from .test_trips_manager import _make_entry, _trip_dict, _wrap_as_trip
+from .test_trips_manager import _make_decision, _make_entry, _trip_dict, _wrap_as_trip
 
 
 def _shape(trip_id: str, start: str = "2026-04-26T07:00:00Z", **extra) -> dict:
@@ -395,20 +396,13 @@ async def test_full_history_truncated_flag_and_partial_save(
 
 
 @pytest.mark.asyncio
-async def test_gap_reseed_keeps_fetched_trips_in_history(hass):
+async def test_gap_reseed_keeps_fetched_trips_in_history(hass, fake_trip):
     mgr = RecentTripsManager(
         hass, _make_entry(), max_recent_trips=1, history_enabled=True
     )
     await mgr.async_setup()
     mgr.cache.set(VIN, [_shape("t01")])
-    v = SimpleNamespace(
-        alias="Car",
-        get_recent_trips=AsyncMock(
-            side_effect=lambda limit, **_: [
-                _wrap_as_trip(_trip_dict(i)) for i in ("t04", "t03", "t02")
-            ][:limit]
-        ),
-    )
+    v = _gap_vehicle(["t04", "t03"])
     async with mgr._lock(VIN):  # noqa: SLF001
         await mgr._delta_fetch(v, VIN)  # noqa: SLF001
     ids = {t["id"] for t in mgr.history.get(VIN)}
@@ -452,16 +446,10 @@ async def test_gap_reseed_skips_history_when_disabled(hass):
     mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
     await mgr.async_setup()
     mgr.cache.set(VIN, [_shape("t01")])
-    v = SimpleNamespace(
-        alias="Car",
-        get_recent_trips=AsyncMock(
-            side_effect=lambda limit, **_: [
-                _wrap_as_trip(_trip_dict(i)) for i in ("t04", "t03", "t02")
-            ][:limit]
-        ),
-    )
+    v = _gap_vehicle(["t04", "t03"])
     async with mgr._lock(VIN):  # noqa: SLF001
         await mgr._delta_fetch(v, VIN)  # noqa: SLF001
+    v._api.get_trips.assert_not_awaited()
     assert mgr.history.count(VIN) == 0
 
 
@@ -477,18 +465,20 @@ async def test_services_refuse_when_history_disabled(resolve, handler):
 
 
 def _gap_vehicle(ids):
-    return SimpleNamespace(
-        alias="Car",
-        get_recent_trips=AsyncMock(
-            side_effect=lambda limit, **_: [_wrap_as_trip(_trip_dict(i)) for i in ids][
-                :limit
-            ]
-        ),
+    trips = [_trip_dict(i) for i in ids]
+    vehicle = _history_vehicle([trips])
+    vehicle.trip_history = [_wrap_as_trip(trips[0])]
+    vehicle.get_recent_trips = AsyncMock(
+        side_effect=lambda limit, **_: [_wrap_as_trip(t) for t in trips[:limit]]
     )
+    return vehicle
 
 
 @pytest.mark.asyncio
-async def test_gap_rescue_covers_missed_trips_and_is_persisted(hass):
+async def test_gap_rescue_covers_missed_trips_and_is_persisted(
+    hass, fake_trip, monkeypatch
+):
+    monkeypatch.setattr(trips_manager, "HISTORY_PAGE_SIZE", 50)
     mgr = RecentTripsManager(
         hass, _make_entry(), max_recent_trips=3, history_enabled=True
     )
@@ -498,6 +488,11 @@ async def test_gap_rescue_covers_missed_trips_and_is_persisted(hass):
     async with mgr._lock(VIN):  # noqa: SLF001
         await mgr._delta_fetch(v, VIN)  # noqa: SLF001
 
+    assert [c.kwargs["limit"] for c in v.get_recent_trips.await_args_list] == [2, 3]
+    v._api.get_trips.assert_awaited_once()
+    assert v._api.get_trips.await_args.kwargs == {
+        "summary": False, "limit": 50, "offset": 0
+    }
     fresh = RecentTripsManager(
         hass, _make_entry(), max_recent_trips=3, history_enabled=True
     )
@@ -513,9 +508,62 @@ async def test_gap_rescue_falls_back_when_page_fetch_fails(hass, monkeypatch):
     )
     await mgr.async_setup()
     shapes = [_shape("t03"), _shape("t02")]
-    monkeypatch.setattr(mgr, "_fetch_shapes", AsyncMock(return_value=None))
+    monkeypatch.setattr(mgr, "_fetch_history_page", AsyncMock(side_effect=TimeoutError))
     await mgr._rescue_gap_into_history(object(), VIN, shapes)  # noqa: SLF001
     assert mgr.history.count(VIN) == 2
+
+
+@pytest.mark.asyncio
+async def test_gap_rescue_stops_after_one_retry_with_rejected_refill(
+    hass, monkeypatch, fake_trip
+):
+    """Even when the latest route never reaches the cache, bound the rescue."""
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=1, history_enabled=True
+    )
+    await mgr.async_setup()
+    cached = _shape("t01")
+    mgr.cache.set(VIN, [cached])
+    v = _gap_vehicle(["t04", "t03"])
+    delta = [_wrap_as_trip(_trip_dict(i)) for i in ("t04", "t03")]
+    # The one-slot refill only returns the older trip. The first rescue
+    # times out and the second recovers a trip outside the delta.
+    v.get_recent_trips.side_effect = lambda limit, **_: delta[-limit:]
+    v._api.get_trips.side_effect = [
+        TimeoutError(),
+        SimpleNamespace(payload=SimpleNamespace(trips=[_trip_dict("t02")])),
+    ]
+    clock = MagicMock()
+    monkeypatch.setattr(trips_manager, "monotonic", clock)
+    decision = _make_decision(RefreshTrigger.NONE)
+    for seconds, attempts in [
+        (0, 1), (1799, 1), (1800, 2), (3600, 2), (5400, 2), (86400, 2)
+    ]:
+        clock.return_value = seconds
+        await mgr.async_maybe_refresh(v, VIN, decision)
+        assert mgr.cache.get(VIN) == [cached]
+        assert v._api.get_trips.await_count == attempts
+        limits = [c.kwargs["limit"] for c in v.get_recent_trips.await_args_list]
+        assert limits == [2, 1] * attempts
+        assert mgr.history.count(VIN) == attempts + 1
+    assert {t["id"] for t in mgr.history.get(VIN)} == {"t02", "t03", "t04"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("key", ["startLat", "startLon", "endLat", "endLon"])
+async def test_only_backfill_accepts_missing_gps(hass, fake_trip, key):
+    mgr = RecentTripsManager(
+        hass, _make_entry(), max_recent_trips=1, history_enabled=True
+    )
+    await mgr.async_setup()
+    trip = _trip_dict("t02")
+    trip["summary"][key] = None
+    v = _history_vehicle([[trip], [trip]])
+    await mgr._rescue_gap_into_history(v, VIN, [_shape("t03")])
+    assert [t["id"] for t in mgr.history.get(VIN)] == ["t03"]
+    result = await mgr.async_fetch_full_history(v, VIN, 30)
+    assert result["added"] == 1
+    assert {t["id"] for t in mgr.history.get(VIN)} == {"t02", "t03"}
 
 
 @pytest.mark.asyncio

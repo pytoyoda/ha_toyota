@@ -303,17 +303,21 @@ options (it stores timestamps and start/end coordinates indefinitely). While it
 is off nothing is stored and both services refuse to run.
 
 - Every trip that passes through the recent-trips cache is added automatically
-  (needs _Recent trips to keep in cache_ > 0; deduplicated by trip id, no extra
-  API calls). Switching the option off stops the sync; stored data stays on
-  disk until you delete the storage file.
+  when _Recent trips to keep in cache_ is above zero. Copying cached trips
+  into history uses no extra API calls and skips duplicate IDs. Switching
+  the option off stops the sync. Stored data stays on disk until you delete
+  the storage file.
 - Each stored trip holds id, start/end time, start/end coordinates, stats
   (distance, duration, speed, fuel, EV time/distance), scores and a behaviour
   count. Route polylines are **not** stored (roughly 0.8 KB per trip).
 - Call `toyota.fetch_trip_history` to backfill everything Toyota still
   returns (re-run it after long downtime to close gaps). It pages 50 trips per request with a short pause between requests
   and returns a summary (`pages`, `fetched`, `added`, `total`, ...).
-- Trips without GPS data never enter the cache, so only the backfill stores
-  them.
+- When two new trips reveal a gap, automatic recovery also requests one
+  page of up to 50 trips without downloading their routes. If that page
+  fails, the two trips already fetched are still saved to history.
+- Both the cache and automatic recovery require start and end coordinates.
+  Only the explicit backfill stores trips with missing GPS data.
 - Read the history with `toyota.get_trip_history` (`return_response: true`).
   Coordinates are only included with `include_location: true`.
 
@@ -482,13 +486,27 @@ Defaults are tuned for a typical daily-driven car.
 | Option                                             | Default | Range    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | -------------------------------------------------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Polling interval (minutes)**                     | 6       | 0 - 1440 | How often the integration polls Toyota for fresh data. Lower values may hit rate limits. 0 disables automatic polling entirely (data still updates on manual refresh via the button/service).                                                                                                                                                                                                                                                                                                             |
-| **Recent trips to keep in cache (0 = disabled)**   | 1       | 0 - 20   | Populates a per-vehicle `recent_trips` sensor with the last N trips (route waypoints + per-trip stats), suitable for journey-viewer custom cards. 0 disables auto-fetch entirely (no extra API calls); 1-20 (default 1) enables auto-fetch on stop events, and the cache survives an HA restart. The `toyota.refresh_recent_trips` service and the "Refresh recent trips" button work regardless of this setting.                                                                                         |
+| **Recent trips to keep in cache (0 = disabled)**   | 1       | 0 - 20   | Populates a per-vehicle `recent_trips` sensor with the last N trips (route waypoints + per-trip stats), suitable for journey-viewer custom cards. 0 disables auto-fetch entirely (no extra API calls). 1-20 (default 1) enables automatic updates. The cache survives an HA restart. The `toyota.refresh_recent_trips` service and the "Refresh recent trips" button work regardless of this setting.                                                                                                     |
 | **Retain last good data on transient failures**    | off     | toggle   | When a refresh fails (HTTP 429, timeout, connection error), keep the last successful per-vehicle data in place instead of flipping to `unavailable`. The diagnostic sensors above still surface the underlying failure.                                                                                                                                                                                                                                                                                   |
 | **Refresh vehicle status remotely**                | on      | toggle   | Master switch for the smart status refresh feature. Scope is only the `/v1/global/remote/status` endpoint (door / window / lock / hood); other data is fetched every cycle regardless. Disable for vehicles whose Toyota account does not support `/refresh-status`; the integration also auto-disables this for you when it detects unsupported responses. **When this option is OFF, the four options below (idle wake, failed-wake threshold, status cache age, wake POSTs per stop) have no effect.** |
 | **Wake idle vehicle every N hours (0 = disabled)** | 0       | 0 - 72   | Wake the car periodically even if it has not moved. Useful for cars that sit unused for days where you still want fresh lock state. 0 disables the feature; 1-72 fires a wake POST every N hours. Off by default to spare 12 V battery. The wake only refreshes the `/v1/global/remote/status` endpoint (door / window / lock / hood); other data is fetched every cycle regardless.                                                                                                                      |
 | **Mark unreachable after N failed wakes**          | 3       | 1 - 10   | A vehicle that fails to respond to this many consecutive wake POSTs is marked unreachable per-VIN. Auto-clears on any sign of life from the car.                                                                                                                                                                                                                                                                                                                                                          |
 | **Refresh status cache if older**                  | 30      | 5 - 180  | Maximum acceptable age of the cached `/status` data before issuing a fresh GET. Controls only the `/v1/global/remote/status` endpoint (door / window / lock / hood). Other data (odometer, fuel, location, etc.) is fetched every cycle regardless.                                                                                                                                                                                                                                                       |
 | **Wake POSTs per stop event**                      | 2       | 1 - 5    | Number of wake POSTs fired when a stop event is detected, one per coordinator cycle. 1 = single POST. 2 = an additional POST on the next cycle, which typically catches state the user changes shortly after stopping (locking the doors, opening the trunk) - those events trigger fresh modem reports that the second POST's poll loop picks up. Higher rarely helps and burns 12 V battery.                                                                                                            |
+
+#### Recent trips after a missed stop
+
+When the vehicle is stationary, an uncached trip ID in the latest summary
+can trigger a refresh even if the stop event was missed. Automatic route
+requests wait while movement is detected.
+
+If the trip is still missing, including after a timeout or server error,
+regular polls retry once after 30 minutes. Further regular polls for that
+vehicle and trip ID then stop fetching routes. Another ID, a stop check,
+a scheduled stop follow-up or a manual refresh can still fetch trips.
+The integration remembers up to 50 unresolved IDs per vehicle in memory.
+Reloading clears the limit, and the oldest entry drops out when full.
+If a route arrives late, use the refresh button to check again.
 
 #### ⚠️ 12 V battery drain
 

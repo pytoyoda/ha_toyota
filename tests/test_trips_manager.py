@@ -8,7 +8,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from custom_components.toyota.refresh_strategy import RefreshTrigger
+from custom_components.toyota import trips_manager
+from custom_components.toyota.refresh_strategy import RefreshAction, RefreshTrigger
 from custom_components.toyota.trips_manager import RecentTripsManager
 
 
@@ -81,12 +82,25 @@ def _make_vehicle(
 
 
 def _make_decision(trigger: RefreshTrigger):
-    """Lightweight stand-in for RefreshDecision; manager only reads .trigger."""
-    return SimpleNamespace(trigger=trigger)
+    """Model the normal stop and follow-up actions for the trip manager."""
+    stop = trigger in (
+        RefreshTrigger.JUST_STOPPED,
+        RefreshTrigger.JUST_STOPPED_FOLLOWUP,
+    )
+    action = RefreshAction.POST_THEN_GET if stop else RefreshAction.GET_ONLY
+    return SimpleNamespace(trigger=trigger, action=action)
 
 
 def _make_entry(entry_id: str = "test_entry"):
     return SimpleNamespace(entry_id=entry_id)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Advance only the manager's retry clock, leaving the event loop alone."""
+    now = MagicMock(return_value=0)
+    monkeypatch.setattr(trips_manager, "monotonic", now)
+    return now
 
 
 @pytest.mark.asyncio
@@ -101,7 +115,7 @@ async def test_disabled_when_max_zero(hass):
 
 @pytest.mark.asyncio
 async def test_cold_cache_seeds_with_max(hass):
-    """First refresh on empty cache fetches limit=max regardless of trigger."""
+    """First stationary refresh on empty cache fetches limit=max."""
     mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
     await mgr.async_setup()
     v = _make_vehicle(
@@ -148,8 +162,8 @@ async def test_just_stopped_no_new_trip_no_op(hass):
 
 
 @pytest.mark.asyncio
-async def test_just_stopped_followup_only_runs_when_pending(hass):
-    """JUST_STOPPED_FOLLOWUP without prior pending flag → no API call."""
+async def test_followup_skips_matching_id_without_pending(hass):
+    """A followup with no pending flag and a matching summary skips the API."""
     mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
     await mgr.async_setup()
     mgr.cache.set("VIN1", [_trip_dict("cached")])
@@ -205,20 +219,324 @@ async def test_gap_detected_triggers_full_refill(hass):
 
 
 @pytest.mark.asyncio
-async def test_other_triggers_are_noop(hass):
-    """Triggers that aren't stop-related don't fetch."""
-    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
-    await mgr.async_setup()
-    mgr.cache.set("VIN1", [_trip_dict("cached")])
-    v = _make_vehicle([_trip_dict("brand-new")])
-    for trigger in [
+@pytest.mark.parametrize(
+    "trigger",
+    [
         RefreshTrigger.NONE,
         RefreshTrigger.IDLE_WAKE,
         RefreshTrigger.CACHE_STALE,
-        RefreshTrigger.CURRENTLY_MOVING,
-    ]:
+        RefreshTrigger.CACHE_EMPTY,
+        RefreshTrigger.SERVICE_CALL,
+        RefreshTrigger.JUST_STOPPED_FOLLOWUP,
+    ],
+)
+async def test_new_trip_without_stop_fetches_once(hass, trigger):
+    """The summary can reveal a completed trip even when no stop was detected."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=2)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t01")])
+    v = _make_vehicle([_trip_dict("t02"), _trip_dict("t01")])
+
+    await mgr.async_maybe_refresh(v, "VIN1", _make_decision(trigger))
+    assert [t["id"] for t in mgr.cache.get("VIN1")] == ["t02", "t01"]
+    await mgr.async_maybe_refresh(v, "VIN1", _make_decision(trigger))
+    v.get_recent_trips.assert_awaited_once_with(limit=2, with_route=True)
+
+
+@pytest.mark.asyncio
+async def test_non_stop_skips_already_cached_trips(hass):
+    """Neither a matching nor an older cached summary needs a route request."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=2)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t02"), _trip_dict("t01")])
+    for trip_id in ("t02", "t01"):
+        v = _make_vehicle([_trip_dict(trip_id)])
+        await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
+        v.get_recent_trips.assert_not_called()
+    assert [t["id"] for t in mgr.cache.get("VIN1")] == ["t02", "t01"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", ["empty", "underfilled", "warm"])
+async def test_movement_defers_automatic_routes_until_stationary(hass, state):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=2)
+    await mgr.async_setup()
+    if state != "empty":
+        mgr.cache.set("VIN1", [_trip_dict("t01")])
+    if state == "underfilled":
+        mgr._underfilled_vins.add("VIN1")
+    v = _make_vehicle([_trip_dict("t02"), _trip_dict("t01")])
+
+    await mgr.async_maybe_refresh(
+        v, "VIN1", _make_decision(RefreshTrigger.CURRENTLY_MOVING)
+    )
+    v.get_recent_trips.assert_not_awaited()
+    await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
+    v.get_recent_trips.assert_awaited_once()
+    assert mgr.cache.get("VIN1")[0]["id"] == "t02"
+
+
+@pytest.mark.asyncio
+async def test_missed_stop_retries_when_routes_lag(hass, clock):
+    """Keep the saved trip and resume on the first poll after the cooldown."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t01")])
+    mgr._followup_pending["VIN1"] = True
+    v = _make_vehicle([_trip_dict("t02")])
+    v.get_recent_trips.side_effect = [[], [_wrap_as_trip(_trip_dict("t02"))]]
+    decision = _make_decision(RefreshTrigger.NONE)
+
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1")[0]["id"] == "t01"
+    assert mgr._followup_pending["VIN1"] is True
+    for seconds in (360, 720, 1080, 1440, 1799):
+        clock.return_value = seconds
+        await mgr.async_maybe_refresh(v, "VIN1", decision)
+    v.get_recent_trips.assert_awaited_once()
+    clock.return_value = 1800
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1")[0]["id"] == "t02"
+    assert mgr._followup_pending["VIN1"] is False
+    assert v.get_recent_trips.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_cooldown_is_per_vehicle_and_trip(hass):
+    """An intermittent summary or a concurrent poll cannot defeat the cooldown."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    v = _make_vehicle([_trip_dict("t02")])
+    v.get_recent_trips.side_effect = TimeoutError
+    decision = _make_decision(RefreshTrigger.NONE)
+    await asyncio.gather(
+        *(mgr.async_maybe_refresh(v, "VIN1", decision) for _ in range(2))
+    )
+    v.get_recent_trips.assert_awaited_once()
+    await mgr.async_maybe_refresh(v, "VIN2", decision)
+    assert v.get_recent_trips.await_count == 2
+    v.trip_history = [_wrap_as_trip(_trip_dict("t03"))]
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert v.get_recent_trips.await_count == 3
+    v.trip_history = [_wrap_as_trip(_trip_dict("t02"))]
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert v.get_recent_trips.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_missing_id_retry_limit_is_per_vehicle_and_id(hass, clock):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    v = _make_vehicle([_trip_dict("t02")])
+    v.get_recent_trips.side_effect = TimeoutError
+    decision = _make_decision(RefreshTrigger.NONE)
+    for minute in (0, 30, 60, 90):
+        clock.return_value = minute * 60
+        for vin, trip in (("V1", "t02"), ("V2", "t02"), ("V1", "t03")):
+            v.trip_history = [_wrap_as_trip(_trip_dict(trip))]
+            await mgr.async_maybe_refresh(v, vin, decision)
+        assert v.get_recent_trips.await_count == (3 if minute == 0 else 6)
+    await mgr.async_maybe_refresh(v, "V1", _make_decision(RefreshTrigger.JUST_STOPPED))
+    assert v.get_recent_trips.await_count == 7
+
+
+@pytest.mark.asyncio
+async def test_retry_memory_is_bounded_per_vehicle(hass, monkeypatch):
+    monkeypatch.setattr(trips_manager, "MAX_PENDING_TRIPS_PER_VIN", 2)
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    v = _make_vehicle([])
+    decision = _make_decision(RefreshTrigger.NONE)
+    for trip in ("t01", "t02", "t03", "t02", "t01"):
+        v.trip_history = [_wrap_as_trip(_trip_dict(trip))]
+        await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert v.get_recent_trips.await_count == 4
+
+
+@pytest.mark.asyncio
+async def test_stop_followup_and_manual_refresh_bypass_cooldown(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t01")])
+    v = _make_vehicle([_trip_dict("t02")])
+    v.get_recent_trips.side_effect = [[], [], [], [_wrap_as_trip(_trip_dict("t02"))]]
+    for trigger in (
+        RefreshTrigger.NONE,
+        RefreshTrigger.JUST_STOPPED,
+        RefreshTrigger.JUST_STOPPED_FOLLOWUP,
+    ):
         await mgr.async_maybe_refresh(v, "VIN1", _make_decision(trigger))
-    v.get_recent_trips.assert_not_called()
+    assert v.get_recent_trips.await_count == 3
+    await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
+    assert v.get_recent_trips.await_count == 3
+    assert await mgr.async_service_refresh("VIN1", v, limit=1) == 1
+    assert mgr.cache.get("VIN1")[0]["id"] == "t02"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cold", [True, False])
+async def test_stop_followup_recovers_missing_id_after_partial_result(hass, cold):
+    """A different trip in the result should not consume the stop follow-up."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    if not cold:
+        mgr.cache.set("VIN1", [_trip_dict("t01")])
+    v = _make_vehicle([_trip_dict("t03")])
+    v.get_recent_trips.side_effect = [
+        [_wrap_as_trip(_trip_dict("t02"))],
+        [_wrap_as_trip(_trip_dict("t03"))],
+    ]
+    await mgr.async_maybe_refresh(
+        v, "VIN1", _make_decision(RefreshTrigger.JUST_STOPPED)
+    )
+    assert mgr.cache.get("VIN1")[0]["id"] == "t02"
+    await mgr.async_maybe_refresh(
+        v, "VIN1", _make_decision(RefreshTrigger.JUST_STOPPED_FOLLOWUP)
+    )
+    assert mgr.cache.get("VIN1")[0]["id"] == "t03"
+    assert mgr._followup_pending["VIN1"] is False
+
+
+@pytest.mark.asyncio
+async def test_suppressed_followup_cannot_bypass_cooldown(hass):
+    """Soft-disabled status refresh can repeat a follow-up trigger indefinitely."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t01")])
+    v = _make_vehicle(
+        [_trip_dict("t01")], trip_history=[_wrap_as_trip(_trip_dict("t02"))]
+    )
+    await mgr.async_maybe_refresh(
+        v, "VIN1", _make_decision(RefreshTrigger.JUST_STOPPED)
+    )
+    followup = _make_decision(RefreshTrigger.JUST_STOPPED_FOLLOWUP)
+    followup.action = RefreshAction.SERVE_FROM_CACHE
+    await mgr.async_maybe_refresh(v, "VIN1", followup)
+    v.get_recent_trips.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_other_new_route_does_not_clear_missing_id_cooldown(hass):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t01")])
+    v = _make_vehicle(
+        [_trip_dict("t02")], trip_history=[_wrap_as_trip(_trip_dict("t03"))]
+    )
+    for _ in range(2):
+        await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
+    assert mgr.cache.get("VIN1")[0]["id"] == "t02"
+    v.get_recent_trips.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_live_uuid_overlaps_persisted_id_without_refill(hass):
+    """A UUID from pytoyoda must match the same ID loaded from JSON."""
+    from uuid import UUID
+
+    old = UUID(int=1)
+    new = UUID(int=2)
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=2)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [{**_trip_dict("t01"), "id": str(old)}])
+    v = _make_vehicle([
+        {**_trip_dict("t02"), "id": new},
+        {**_trip_dict("t01"), "id": old},
+    ])
+
+    await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
+    v.get_recent_trips.assert_awaited_once_with(limit=2, with_route=True)
+    assert [t["id"] for t in mgr.cache.get("VIN1")] == [str(new), str(old)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply", ["older", "undated", "unidentified"])
+async def test_delayed_route_preserves_newer_cached_trip(hass, reply, clock):
+    """A change of ID alone cannot establish that a trip is newer."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    cached = {"id": "t02", "start_ts": "2026-04-26T07:02:00Z"}
+    mgr.cache.set("VIN1", [cached])
+    route = _trip_dict("t01" if reply == "older" else "t03")
+    if reply == "undated":
+        route["summary"]["startTs"] = None
+    if reply == "unidentified":
+        route["id"] = None
+    v = _make_vehicle([_trip_dict("t03")])
+    v.get_recent_trips.side_effect = [
+        [_wrap_as_trip(route)],
+        [_wrap_as_trip(_trip_dict("t03"))],
+    ]
+    decision = _make_decision(RefreshTrigger.NONE)
+
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1") == [cached]
+    clock.return_value = 1800
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1")[0]["id"] == "t03"
+    assert v.get_recent_trips.await_count == 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reply", ["empty", "unusable", "older", "unchanged", "partial"]
+)
+async def test_incomplete_gap_refill_retries_without_losing_saved_trip(
+    hass, reply, clock
+):
+    """A failed catch-up must keep the saved trip and allow a later retry."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    cached = {"id": "t02", "start_ts": "2026-04-26T07:02:00Z"}
+    mgr.cache.set("VIN1", [cached])
+    await mgr.cache.save()
+    mgr._followup_pending["VIN1"] = True
+    v = _make_vehicle([_trip_dict("t04")])
+    delta = [_wrap_as_trip(_trip_dict(t)) for t in ("t04", "t03")]
+    unusable = _trip_dict("t04")
+    unusable["summary"]["startLat"] = None
+    refill = {
+        "partial": [_wrap_as_trip(_trip_dict("t03"))],
+        "empty": [],
+        "unusable": [_wrap_as_trip(unusable)],
+        "older": [_wrap_as_trip(_trip_dict("t01"))],
+        "unchanged": [_wrap_as_trip(_trip_dict("t02"))],
+    }[reply]
+    v.get_recent_trips.side_effect = [delta, refill, delta, delta[:1]]
+    decision = _make_decision(RefreshTrigger.NONE)
+
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1") == [cached]
+    assert mgr._followup_pending["VIN1"] is True
+    reloaded = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await reloaded.async_setup()
+    assert reloaded.cache.get("VIN1") == [cached]
+
+    clock.return_value = 1800
+    await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert mgr.cache.get("VIN1")[0]["id"] == "t04"
+    assert mgr._followup_pending["VIN1"] is False
+    limits = [call.kwargs["limit"] for call in v.get_recent_trips.await_args_list]
+    assert limits == [2, 1, 2, 1]
+
+
+@pytest.mark.asyncio
+async def test_failed_gap_refill_preserves_pending_stop(hass):
+    """Two unseen trips require a refill. A failed refill is not success."""
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=3)
+    await mgr.async_setup()
+    mgr.cache.set("VIN1", [_trip_dict("t01")])
+    mgr._followup_pending["VIN1"] = True
+    v = _make_vehicle([_trip_dict("t03")])
+    v.get_recent_trips.side_effect = [
+        [_wrap_as_trip(_trip_dict("t03")), _wrap_as_trip(_trip_dict("t02"))],
+        TimeoutError,
+    ]
+
+    await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
+    assert [call.kwargs["limit"] for call in v.get_recent_trips.await_args_list] == [2, 3]
+    assert [t["id"] for t in mgr.cache.get("VIN1")] == ["t01"]
+    assert mgr._followup_pending["VIN1"] is True
 
 
 @pytest.mark.asyncio
@@ -282,8 +600,8 @@ async def test_underfilled_on_load_seeds_once(hass):
 
     Covers the options-flow-raised-max + reload sequence: fresh manager with
     new (higher) max loads an on-disk cache written at the old (lower) max.
-    The first refresh tick should seed up to the new ceiling, regardless of
-    trigger. Subsequent ticks fall through to normal delta-fetch behaviour.
+    The first stationary tick should seed up to the new ceiling. Subsequent
+    ticks fall through to normal delta-fetch behaviour.
     """
     # Pre-seed disk with 5 trips via a manager configured at max=5.
     seed_mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=5)
@@ -297,7 +615,7 @@ async def test_underfilled_on_load_seeds_once(hass):
     assert len(mgr.cache.get("VIN1")) == 5  # not trimmed (already <= max)
     assert "VIN1" in mgr._underfilled_vins
 
-    # First refresh tick should seed with limit=max=10, regardless of trigger.
+    # First stationary tick should seed with limit=max=10.
     v = _make_vehicle([_trip_dict(f"fresh{i}") for i in range(10)])
     await mgr.async_maybe_refresh(v, "VIN1", _make_decision(RefreshTrigger.NONE))
     v.get_recent_trips.assert_called_once()

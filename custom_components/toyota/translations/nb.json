@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Merk som utilgjengelig etter N mislykkede oppvekkinger",
           "max_cache_age_minutes": "Oppdater statuscache hvis eldre enn",
           "post_count_per_stop": "Wake-POSTs per stopphendelse",
-          "max_recent_trips": "Siste turer å lagre i cache (0 = deaktivert)"
+          "max_recent_trips": "Siste turer å lagre i cache (0 = deaktivert)",
+          "enable_trip_history": "Behold en permanent turhistorikk"
         },
         "data_description": {
           "polling_interval_minutes": "Hvor ofte integrasjonen henter nye data fra Toyota (0-1440 minutter; standard 6; 0 = deaktiver automatisk polling, bruk bare de manuelle oppdateringstjenestene/-knappene). Lavere verdier kan raskere nå hastighetsgrenser.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Hvis et kjøretøy stopper å svare på oppvekkingsforespørsler dette antallet ganger i rad, markeres det som utilgjengelig per VIN til det viser et livstegn (kjørehendelse, oppdatering fra ekstern app, manuelt tjenestekall). Standard 3.",
           "max_cache_age_minutes": "Maksimal akseptabel alder på de bufrede statusdataene før en ny GET utføres (5-180 minutter; standard 30). Merk: dette styrer bare /v1/global/remote/status-endepunktet, som inneholder dør-, vindu-, lås- og panserstatus. Andre data (kilometerstand, drivstoff, posisjon osv.) hentes hver syklus uavhengig.",
           "post_count_per_stop": "Hvor mange wake-POSTs som sendes når kjøretøyet oppdages som nettopp stoppet, én per koordinatorsyklus. 1 = én enkelt POST. 2 (standard) = en ekstra POST i neste syklus, som vanligvis fanger opp status brukeren endrer kort tid etter å ha stoppet (lås dørene, åpne bagasjerommet osv.) - disse hendelsene utløser nye modemrapporter som pollingsløyfen til den andre POST-en fanger opp. Høyere verdier hjelper sjelden og bruker 12V-batteri.",
-          "max_recent_trips": "Fyller en 'Siste turer'-sensor per kjøretøy med de siste N turene (rutepunkter + statistikk per tur), passende for journey-viewer custom cards. 0 (standard) deaktiverer automatisk henting helt (ingen ekstra API-kall). 1-20 aktiverer automatisk henting ved stopphendelser; cachen overlever HA-omstart. Tjenesten toyota.refresh_recent_trips og knappen 'Oppdater siste turer' per kjøretøy fungerer uansett denne innstillingen, slik at du kan la automatisk henting stå av og styre hentinger via daglige automatiseringer."
+          "max_recent_trips": "Fyller en 'Siste turer'-sensor per kjøretøy med de siste N turene (rutepunkter + statistikk per tur), passende for journey-viewer custom cards. 0 (standard) deaktiverer automatisk henting helt (ingen ekstra API-kall). 1-20 aktiverer automatisk henting ved stopphendelser; cachen overlever HA-omstart. Tjenesten toyota.refresh_recent_trips og knappen 'Oppdater siste turer' per kjøretøy fungerer uansett denne innstillingen, slik at du kan la automatisk henting stå av og styre hentinger via daglige automatiseringer.",
+          "enable_trip_history": "Av som standard. Når den er på, lagres hver tur som går gjennom hurtigbufferen for siste turer, i tillegg permanent i .storage (tidsstempler, start-/sluttkoordinater, statistikk, poengsummer; ingen ruter), og tjenestene toyota.fetch_trip_history og toyota.get_trip_history blir tilgjengelige. Krever at «siste turer i hurtigbuffer» er > 0. Slås den av, stopper synkroniseringen og tjenestene deaktiveres; lagrede data blir liggende til du sletter .storage/toyota.trips_history.*."
         }
       }
     }

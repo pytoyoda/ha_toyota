@@ -109,18 +109,23 @@ def _build_stats(summary: dict, hdc: dict | None) -> dict:
     return stats
 
 
-def to_card_shape(trip_dict: dict, vehicle_alias: str | None) -> dict | None:
+def to_card_shape(
+    trip_dict: dict, vehicle_alias: str | None, *, require_gps: bool = True
+) -> dict | None:
     """Map a pytoyoda _TripModel dict to the journey-viewer-card Trip shape.
 
-    Returns None if the trip has no summary, or if its summary is missing
-    either start or end coordinates - we can't render a trip with no
-    start/end timestamps or coordinates.
+    Returns None if the trip has no summary, or (unless ``require_gps`` is
+    False) if its summary is missing either start or end coordinates - we
+    can't render a trip with no start/end timestamps or coordinates.
 
     Args:
         trip_dict: Result of ``_TripModel.model_dump(by_alias=True)`` or the
             equivalent raw API response trip object.
         vehicle_alias: For the ``source`` field on the resulting Trip.
             Defaults to ``"toyota"`` when None.
+        require_gps: When False, a trip without start/end coordinates is kept
+            and the missing ``start``/``end`` keys are omitted (used by the
+            trip history, which does not need coordinates).
 
     Returns:
         A dict matching the ``Trip`` interface in
@@ -132,7 +137,7 @@ def to_card_shape(trip_dict: dict, vehicle_alias: str | None) -> dict | None:
 
     start = _coerce_endpoint(summary, "startLat", "startLon")
     end = _coerce_endpoint(summary, "endLat", "endLon")
-    if start is None or end is None:
+    if require_gps and (start is None or end is None):
         return None
 
     hdc = trip_dict.get("hdc")
@@ -146,11 +151,14 @@ def to_card_shape(trip_dict: dict, vehicle_alias: str | None) -> dict | None:
         "activity_type": "drive",
         "start_ts": summary.get("startTs"),
         "end_ts": summary.get("endTs"),
-        "start": start,
-        "end": end,
         "route": _coerce_route(route_in),
         "stats": _build_stats(summary, hdc if isinstance(hdc, dict) else None),
     }
+
+    if start is not None:
+        out["start"] = start
+    if end is not None:
+        out["end"] = end
 
     # Drop the trip-level optional fields when absent (Q3).
     if scores:

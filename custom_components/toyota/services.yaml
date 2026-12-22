@@ -380,3 +380,56 @@ get_trip_route:
       required: true
       selector:
         text:
+
+fetch_trip_history:
+  name: Fetch full trip history
+  description: >
+    Pages through every trip Toyota still serves for the last N days (50 per
+    request, no route polylines) and stores them permanently, deduplicated,
+    in the integration's trip history. Does not touch the recent-trips cache.
+  fields:
+    device_id:
+      name: Vehicle
+      description: The Toyota vehicle whose trip history to fetch.
+      required: true
+      selector:
+        device:
+          integration: toyota
+    days:
+      name: Days
+      description: How far back to look (1-1100). Default 400.
+      default: 400
+      selector:
+        number:
+          min: 1
+          max: 1100
+          step: 1
+          mode: box
+    to_date:
+      name: End date
+      description: Optional YYYY-MM-DD end of the window (default today).
+      selector:
+        text:
+
+get_trip_history:
+  name: Get trip history
+  description: Returns the stored trip history (newest first) as a response.
+  fields:
+    device_id:
+      name: Vehicle
+      description: The Toyota vehicle whose stored trip history to return.
+      required: true
+      selector:
+        device:
+          integration: toyota
+    from_date:
+      name: From date
+      description: Optional ISO date (YYYY-MM-DD); only trips starting on/after it.
+      selector:
+        text:
+    include_location:
+      name: Include start/end coordinates
+      description: Also return the start and end coordinates of each trip (off by default for privacy).
+      default: false
+      selector:
+        boolean:

@@ -7,11 +7,14 @@ registry and acts on the coordinator of the owning config entry.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+import voluptuous as vol
 from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 
 from .charging_schedule import async_register_schedule_services
 from .charging_time import async_register_charging_time_service
@@ -93,6 +96,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
     await async_register_schedule_services(hass)
     _register_climate_services(hass)
     _register_trips_services(hass)
+    async_register_history_services(hass)
 
 
 async def _handle_refresh_vehicle_status(
@@ -472,3 +476,142 @@ async def _handle_get_trip_route(
     if route is None:
         return {"found": False, "trip_id": trip_id, "route": []}
     return {"found": True, "trip_id": trip_id, "route": route}
+
+
+# --- Persistent trip history services ---------------------------------------
+SERVICE_FETCH_TRIP_HISTORY = "fetch_trip_history"
+SERVICE_GET_TRIP_HISTORY = "get_trip_history"
+_MAX_HISTORY_DAYS = 1100
+
+
+def _history_targets(
+    hass: HomeAssistant, call: ServiceCall
+) -> list[tuple[Any, str, Any]]:
+    """Resolve the call's devices to (manager, vin, vehicle) triples."""
+    device_ids = _extract_device_ids(call)
+    if not device_ids:
+        msg = "No Toyota vehicle targeted"
+        raise ServiceValidationError(msg)
+    out = []
+    for entry_id, vins in _resolve_devices_to_vins_per_entry(hass, device_ids).items():
+        mgr = hass.data[DOMAIN].get(f"{entry_id}_trips_manager")
+        coord = hass.data[DOMAIN].get(entry_id)
+        if mgr is None:
+            continue
+        if not mgr.history_enabled:
+            msg = (
+                "Trip history is disabled. Enable 'Keep a permanent trip "
+                "history' in the Toyota integration options first."
+            )
+            raise ServiceValidationError(msg)
+        for vin in vins:
+            vehicle = (
+                _find_vehicle_by_vin(coord.data, vin) if coord and coord.data else None
+            )
+            out.append((mgr, vin, vehicle))
+    return out
+
+
+async def _handle_fetch_trip_history(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    """Fetch every trip Toyota still serves for the last N days into history."""
+    try:
+        days = int(call.data.get("days", 400))
+    except (TypeError, ValueError) as err:
+        msg = "days must be a number"
+        raise ServiceValidationError(msg) from err
+    if not 1 <= days <= _MAX_HISTORY_DAYS:
+        msg = f"days must be between 1 and {_MAX_HISTORY_DAYS}"
+        raise ServiceValidationError(msg)
+    end_date = None
+    if call.data.get("to_date"):
+        try:
+            end_date = date.fromisoformat(str(call.data["to_date"])[:10])
+        except ValueError as err:
+            msg = "to_date must be YYYY-MM-DD"
+            raise ServiceValidationError(msg) from err
+    results = []
+    for mgr, vin, vehicle in _history_targets(hass, call):
+        if vehicle is None:
+            _LOGGER.warning("toyota.fetch_trip_history: VIN ...%s not loaded", vin[-6:])
+            continue
+        try:
+            results.append(
+                await mgr.async_fetch_full_history(vehicle, vin, days, end_date)
+            )
+        except Exception as err:
+            _LOGGER.exception(
+                "toyota.fetch_trip_history failed for vin=...%s", vin[-6:]
+            )
+            msg = f"Fetching trip history failed: {err}"
+            raise HomeAssistantError(msg) from err
+    return {"results": results}
+
+
+def _parse_from_date(raw: object) -> str:
+    """Return ``raw`` normalised to YYYY-MM-DD ('' when unset)."""
+    if not raw:
+        return ""
+    try:
+        return date.fromisoformat(str(raw)[:10]).isoformat()
+    except ValueError as err:
+        msg = "from_date must be YYYY-MM-DD"
+        raise ServiceValidationError(msg) from err
+
+
+def _parse_include_location(raw: object) -> bool:
+    """Return the include_location flag as a bool (strings like "false" work)."""
+    try:
+        return cv.boolean(raw)
+    except vol.Invalid as err:
+        msg = "include_location must be a boolean"
+        raise ServiceValidationError(msg) from err
+
+
+def _public_trip(trip: dict, *, include_location: bool) -> dict:
+    """Copy of a stored trip, without coordinates unless asked for."""
+    item = dict(trip)
+    if not include_location:
+        item.pop("start", None)
+        item.pop("end", None)
+    return item
+
+
+async def _handle_get_trip_history(
+    hass: HomeAssistant, call: ServiceCall
+) -> ServiceResponse:
+    """Return the stored trip history (newest first)."""
+    from_date = _parse_from_date(call.data.get("from_date"))
+    include_location = _parse_include_location(call.data.get("include_location", False))
+    trips = [
+        _public_trip(trip, include_location=include_location)
+        for mgr, vin, _ in _history_targets(hass, call)
+        for trip in mgr.history.get(vin)
+        if (trip.get("start_ts") or "") >= from_date
+    ]
+    trips.sort(key=lambda t: t.get("start_ts") or "", reverse=True)
+    return {
+        "count": len(trips),
+        "first_trip": trips[-1]["start_ts"] if trips else None,
+        "last_trip": trips[0]["start_ts"] if trips else None,
+        "trips": trips,
+    }
+
+
+def async_register_history_services(hass: HomeAssistant) -> None:
+    """Register the trip-history services (idempotent)."""
+    if hass.services.has_service(DOMAIN, SERVICE_FETCH_TRIP_HISTORY):
+        return
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_FETCH_TRIP_HISTORY,
+        partial(_handle_fetch_trip_history, hass),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_GET_TRIP_HISTORY,
+        partial(_handle_get_trip_history, hass),
+        supports_response=SupportsResponse.ONLY,
+    )

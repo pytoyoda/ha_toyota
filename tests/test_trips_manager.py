@@ -324,6 +324,36 @@ async def test_cooldown_is_per_vehicle_and_trip(hass):
 
 
 @pytest.mark.asyncio
+async def test_missing_id_retry_limit_is_per_vehicle_and_id(hass, clock):
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    v = _make_vehicle([_trip_dict("t02")])
+    v.get_recent_trips.side_effect = TimeoutError
+    decision = _make_decision(RefreshTrigger.NONE)
+    for minute in (0, 30, 60, 90):
+        clock.return_value = minute * 60
+        for vin, trip in (("V1", "t02"), ("V2", "t02"), ("V1", "t03")):
+            v.trip_history = [_wrap_as_trip(_trip_dict(trip))]
+            await mgr.async_maybe_refresh(v, vin, decision)
+        assert v.get_recent_trips.await_count == (3 if minute == 0 else 6)
+    await mgr.async_maybe_refresh(v, "V1", _make_decision(RefreshTrigger.JUST_STOPPED))
+    assert v.get_recent_trips.await_count == 7
+
+
+@pytest.mark.asyncio
+async def test_retry_memory_is_bounded_per_vehicle(hass, monkeypatch):
+    monkeypatch.setattr(trips_manager, "MAX_PENDING_TRIPS_PER_VIN", 2)
+    mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
+    await mgr.async_setup()
+    v = _make_vehicle([])
+    decision = _make_decision(RefreshTrigger.NONE)
+    for trip in ("t01", "t02", "t03", "t02", "t01"):
+        v.trip_history = [_wrap_as_trip(_trip_dict(trip))]
+        await mgr.async_maybe_refresh(v, "VIN1", decision)
+    assert v.get_recent_trips.await_count == 4
+
+
+@pytest.mark.asyncio
 async def test_stop_followup_and_manual_refresh_bypass_cooldown(hass):
     mgr = RecentTripsManager(hass, _make_entry(), max_recent_trips=1)
     await mgr.async_setup()

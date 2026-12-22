@@ -108,6 +108,12 @@ CONF_MAX_RECENT_TRIPS = "max_recent_trips"
 DEFAULT_MAX_RECENT_TRIPS = 1
 MAX_RECENT_TRIPS_LIMIT = 20
 
+# Opt-in permanent trip history (toyota.fetch_trip_history / get_trip_history).
+# Off by default: it keeps trip timestamps and start/end coordinates on disk
+# indefinitely, which nobody should get without asking for it.
+CONF_ENABLE_TRIP_HISTORY = "enable_trip_history"
+DEFAULT_ENABLE_TRIP_HISTORY = False
+
 # DEFAULTS
 DEFAULT_LOCALE = "en-gb"
 

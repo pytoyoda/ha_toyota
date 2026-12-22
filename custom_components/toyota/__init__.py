@@ -22,11 +22,13 @@ from loguru import logger
 
 from .const import (
     CONF_BRAND,
+    CONF_ENABLE_TRIP_HISTORY,
     CONF_MAX_RECENT_TRIPS,
     CONF_METRIC_VALUES,
     CONF_POLLING_INTERVAL_MINUTES,
     CONFIG_ENTRY_MINOR_VERSION,
     CONFIG_ENTRY_VERSION,
+    DEFAULT_ENABLE_TRIP_HISTORY,
     DEFAULT_MAX_RECENT_TRIPS,
     DEFAULT_POLLING_INTERVAL_MINUTES,
     DOMAIN,
@@ -262,7 +264,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # because the trips data lifecycle is decoupled from the cycle's
     # /status work. Cache survives HA restart via Store; auto-fetch is gated
     # on max_recent_trips > 0 + smart-strategy stop triggers.
-    trips_manager = RecentTripsManager(hass, entry, max_recent_trips)
+    trips_manager = RecentTripsManager(
+        hass,
+        entry,
+        max_recent_trips,
+        history_enabled=bool(
+            entry.options.get(CONF_ENABLE_TRIP_HISTORY, DEFAULT_ENABLE_TRIP_HISTORY)
+        ),
+    )
     await trips_manager.async_setup()
     hass.data[DOMAIN][f"{entry.entry_id}_trips_manager"] = trips_manager
 

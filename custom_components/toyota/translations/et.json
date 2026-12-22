@@ -29,7 +29,8 @@
           "failed_wake_threshold": "Märgi kättesaamatuks pärast N ebaõnnestunud äratust",
           "max_cache_age_minutes": "Värskenda oleku vahemälu, kui see on vanem kui",
           "post_count_per_stop": "Äratus-POST-e peatumise kohta",
-          "max_recent_trips": "Vahemälus hoitavate viimaste sõitude arv (0 = keelatud)"
+          "max_recent_trips": "Vahemälus hoitavate viimaste sõitude arv (0 = keelatud)",
+          "enable_trip_history": "Hoia püsivat sõiduajalugu"
         },
         "data_description": {
           "polling_interval_minutes": "Kui tihti integratsioon küsib Toyotalt uusi andmeid (0-1440 minutit; vaikimisi 6; 0 = keelab automaatse päringu, kasuta ainult käsitsi värskendamise teenuseid/nuppe). Väiksemad väärtused võivad põhjustada piirmäära ületamist.",
@@ -39,7 +40,8 @@
           "failed_wake_threshold": "Kui sõiduk lakkab järjest nii palju kordi äratuspäringutele vastamast, märgitakse see VIN-koodi põhjal kättesaamatuks, kuni see näitab mistahes elumärki (sõidusündmus, välise rakenduse värskendus, käsitsi teenusekõne). Vaikimisi 3.",
           "max_cache_age_minutes": "Vahemälus oleva olekuandme maksimaalne lubatud vanus enne uue GET-päringu tegemist (5-180 minutit; vaikimisi 30). Märkus: see reguleerib ainult /v1/global/remote/status lõpp-punkti, mis kannab ukse, akna, luku ja kapoti olekut. Muud andmed (läbisõidumõõdik, kütus, asukoht jne) laaditakse iseseisvalt igal tsüklil.",
           "post_count_per_stop": "Mitu äratus-POST-i saadetakse, kui sõiduk tuvastatakse hetkel peatununa, üks koordinaatori tsükli kohta. 1 = üksik POST. 2 (vaikimisi) = täiendav POST järgmisel tsüklil, mis tavaliselt tuvastab oleku, mida kasutaja muudab kohe pärast peatumist (uste lukustamine, pagasiruumi avamine jne) - need sündmused käivitavad uued modemi teated, mille teine POST-i päringutsükkel tuvastab. Suuremad väärtused aitavad harva ja kulutavad 12V akut.",
-          "max_recent_trips": "Täidab sõidukipõhise 'Viimased sõidud' anduri N viimase sõiduga (teekonnapunktid + sõidupõhine statistika), sobiv kohandatud journey-viewer kaartidele. 0 (vaikimisi) keelab automaatse pärimise täielikult (ei tehta täiendavaid API kõnesid). 1-20 lubab automaatse pärimise peatumissündmuste korral; vahemälu püsib HA taaskäivituse üle. Teenus toyota.refresh_recent_trips ja sõidukipõhine nupp 'Värskenda viimaseid sõite' töötavad sellest seadest sõltumata, nii et saad hoida automaatse pärimise väljas ja käivitada pärimisi igapäevaste automatiseeringute kaudu."
+          "max_recent_trips": "Täidab sõidukipõhise 'Viimased sõidud' anduri N viimase sõiduga (teekonnapunktid + sõidupõhine statistika), sobiv kohandatud journey-viewer kaartidele. 0 (vaikimisi) keelab automaatse pärimise täielikult (ei tehta täiendavaid API kõnesid). 1-20 lubab automaatse pärimise peatumissündmuste korral; vahemälu püsib HA taaskäivituse üle. Teenus toyota.refresh_recent_trips ja sõidukipõhine nupp 'Värskenda viimaseid sõite' töötavad sellest seadest sõltumata, nii et saad hoida automaatse pärimise väljas ja käivitada pärimisi igapäevaste automatiseeringute kaudu.",
+          "enable_trip_history": "Vaikimisi väljas. Kui sisse lülitatud, salvestatakse iga viimaste sõitude vahemälust läbi käiv sõit lisaks püsivalt kausta .storage (ajatemplid, alg-/lõppkoordinaadid, statistika, hinded; ilma marsruutideta) ning teenused toyota.fetch_trip_history ja toyota.get_trip_history muutuvad kasutatavaks. Nõuab, et „vahemällu salvestatavaid viimaseid sõite“ oleks > 0. Väljalülitamine peatab sünkroonimise ja keelab teenused; salvestatud andmed jäävad alles, kuni kustutad faili .storage/toyota.trips_history.*."
         }
       }
     }

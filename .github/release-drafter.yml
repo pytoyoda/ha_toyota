@@ -3,20 +3,27 @@ tag-template: "v$RESOLVED_VERSION"
 sort-direction: ascending
 categories:
   - title: "⚠️ Breaking changes"
-    labels: [":warning: breaking change"]
+    when:
+      labels: [":warning: breaking change"]
   - title: "🚀 Features"
-    labels: [":rocket: feature"]
+    when:
+      labels: [":rocket: feature"]
   - title: "🔧 Code enhancements"
-    labels: [":wrench: enhancement"]
+    when:
+      labels: [":wrench: enhancement"]
   - title: "🐛 Bug Fixes"
-    labels: [":bug: bug"]
+    when:
+      labels: [":bug: bug"]
   - title: "💬 Translations"
-    labels: [":speech_balloon: translation"]
+    when:
+      labels: [":speech_balloon: translation"]
   - title: "📝 Documentation"
-    labels: [":memo: documentation"]
+    when:
+      labels: [":memo: documentation"]
   - title: "🎲 Dependencies"
-    labels: [":game_die: dependencies"]
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+    when:
+      labels: [":game_die: dependencies"]
+change-template: "- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)"
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
 template: |
   $CHANGES

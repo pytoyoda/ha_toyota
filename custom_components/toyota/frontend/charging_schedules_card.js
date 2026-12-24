@@ -3,7 +3,7 @@ import {
   openTimePicker,
   scheduleElement,
   shellElement,
-} from "./charging_schedules_ui.js?v=184926";
+} from "./charging_schedules_ui.js?v=7e39ae";
 
 const FALLBACK = new Map([
   ["title", "Charging schedules"],
@@ -192,7 +192,6 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
     const time =
       field === "start" ? schedule.start_time : schedule.end_time || "06:00";
     openTimePicker(
-      this,
       time,
       (key) => this._text(key),
       (value) => {
@@ -254,6 +253,9 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
       });
     } catch (error) {
       this._error = error.message || this._text("rejected");
+      this._saving = false;
+      this._render();
+      return;
     }
     this._source = structuredClone(expected);
     this._draft = expected;

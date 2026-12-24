@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time
@@ -29,6 +30,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
     from pytoyoda.models.endpoints.electric import (
         ChargeTime,
+        ChargingSchedule,
         ChargingScheduleRequest,
         ElectricCommandResponseModel,
     )
@@ -54,6 +56,7 @@ _SCHEDULE_NOTIFICATION_CATEGORY = {
 _MISSING_SUPPORT = (
     "Recurring schedule actions require a pytoyoda version with schedule write support"
 )
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,7 @@ class _ScheduleBatch:
 class _ScheduleRollback:
     reported: Mapping[int, Mapping[str, Any]]
     updates: list[int]
+    created: list[Mapping[str, Any]]
     original_error: Exception
 
 
@@ -329,20 +333,28 @@ def _validate_schedule_item(item: object) -> Mapping[str, Any]:
 
 def _comparable_schedule(data: Mapping[str, Any]) -> tuple[Any, ...]:
     """Normalize a schedule for semantic change detection."""
-
-    def normalize_time(value: object) -> str | None:
-        if value is None:
-            return None
-        return time.fromisoformat(str(value)).strftime("%H:%M")
-
-    days = data.get("days")
     return (
         data.get("schedule_id"),
+        *_schedule_body_key(data),
+    )
+
+
+def _normalize_schedule_time(value: object) -> str | None:
+    """Normalize a service schedule time to Home Assistant minute precision."""
+    if value is None:
+        return None
+    return time.fromisoformat(str(value)).strftime("%H:%M")
+
+
+def _schedule_body_key(data: Mapping[str, Any]) -> tuple[Any, ...]:
+    """Normalize schedule settings while ignoring its identifier."""
+    days = data.get("days")
+    return (
         data.get("enabled"),
         "startEnd" if data.get("end_time") is not None else "startOnly",
         tuple(day for day in _WEEKDAYS if day in (days or [])),
-        normalize_time(data.get("start_time")),
-        normalize_time(data.get("end_time")),
+        _normalize_schedule_time(data.get("start_time")),
+        _normalize_schedule_time(data.get("end_time")),
     )
 
 
@@ -403,14 +415,16 @@ async def _execute_schedule_batch(
     batch: _ScheduleBatch,
 ) -> None:
     """Execute schedule operations serially and finish with one status refresh."""
-    completed_updates: list[int] = []
+    attempted_updates: list[int] = []
+    attempted_creates: list[Mapping[str, Any]] = []
     try:
         for item in batch.updates:
+            attempted_updates.append(item["schedule_id"])
             await _write_and_wait(
                 hass, entry_id, vehicle, "update_charging_schedule", item
             )
-            completed_updates.append(item["schedule_id"])
         for item in batch.new:
+            attempted_creates.append(item)
             await _write_and_wait(
                 hass, entry_id, vehicle, "create_charging_schedule", item
             )
@@ -429,12 +443,13 @@ async def _execute_schedule_batch(
             vehicle,
             _ScheduleRollback(
                 batch.reported,
-                completed_updates,
+                attempted_updates,
+                attempted_creates,
                 err,
             ),
         )
         raise
-    await vehicle.refresh_electric_realtime_status()
+    await _refresh_schedule_status(vehicle)
 
 
 async def _restore_schedule_writes(
@@ -453,6 +468,17 @@ async def _restore_schedule_writes(
                 "update_charging_schedule",
                 rollback.reported[schedule_id],
             )
+        if rollback.created:
+            for schedule_id in await _unexpected_schedule_ids(
+                vehicle, set(rollback.reported), rollback.created
+            ):
+                await _write_and_wait(
+                    hass,
+                    entry_id,
+                    vehicle,
+                    "delete_charging_schedule",
+                    {"schedule_id": schedule_id},
+                )
         await vehicle.refresh_electric_realtime_status()
     except HomeAssistantError as rollback_error:
         msg = "Batch failed and Toyota could not restore the prior schedules"
@@ -460,6 +486,79 @@ async def _restore_schedule_writes(
             "schedule apply and rollback failed",
             [rollback.original_error, rollback_error],
         )
+
+
+async def _unexpected_schedule_ids(
+    vehicle: Vehicle,
+    original_ids: set[int],
+    created: list[Mapping[str, Any]],
+) -> list[int]:
+    """Return unexpected IDs matching schedules attempted by this batch."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + _SCHEDULE_NOTIFICATION_TIMEOUT
+    while loop.time() < deadline:
+        schedules = await _read_rollback_schedules(vehicle)
+        unexpected = _matching_new_schedule_ids(schedules, original_ids, created)
+        if unexpected or not schedules:
+            return unexpected
+        await asyncio.sleep(_SCHEDULE_POLL_INTERVAL)
+    return []
+
+
+async def _read_rollback_schedules(vehicle: Vehicle) -> list[ChargingSchedule]:
+    """Read schedules for rollback with a user-facing transport error."""
+    try:
+        response = await vehicle._api.get_vehicle_electric_status(  # noqa: SLF001
+            vehicle.vin
+        )
+    except Exception as err:
+        msg = "Toyota schedule state lookup failed during rollback"
+        raise HomeAssistantError(msg) from err
+    return (
+        response.payload.charging_schedules
+        if response.payload is not None
+        and response.payload.charging_schedules is not None
+        else []
+    )
+
+
+def _matching_new_schedule_ids(
+    schedules: list[ChargingSchedule],
+    original_ids: set[int],
+    created: list[Mapping[str, Any]],
+) -> list[int]:
+    """Match newly reported IDs to the schedule bodies attempted in this batch."""
+    remaining = [_schedule_body_key(item) for item in created]
+    unexpected: list[int] = []
+    for schedule in schedules:
+        if schedule.id in original_ids:
+            continue
+        key = _schedule_body_key_from_model(schedule)
+        if key not in remaining:
+            continue
+        unexpected.append(schedule.id)
+        remaining.remove(key)
+    return unexpected
+
+
+def _schedule_body_key_from_model(schedule: ChargingSchedule) -> tuple[Any, ...]:
+    """Build a body key from a pytoyoda schedule response."""
+    return _schedule_body_key(
+        {
+            "enabled": schedule.enabled,
+            "days": [
+                day for day in _WEEKDAYS if bool(getattr(schedule.days, day, False))
+            ],
+            "start_time": (
+                f"{schedule.start_time.hour:02d}:{schedule.start_time.minute:02d}"
+            ),
+            "end_time": (
+                None
+                if schedule.end_time is None
+                else f"{schedule.end_time.hour:02d}:{schedule.end_time.minute:02d}"
+            ),
+        }
+    )
 
 
 async def _write_and_wait(
@@ -493,11 +592,26 @@ async def _send_validated_write(
 
 async def _raw_notifications(vehicle: Vehicle) -> list[Any]:
     """Load the raw notification models directly from Toyota."""
-    response = await vehicle._api.get_notifications(vehicle.vin)  # noqa: SLF001
+    try:
+        response = await vehicle._api.get_notifications(vehicle.vin)  # noqa: SLF001
+    except Exception as err:
+        msg = "Toyota schedule notification lookup failed"
+        raise HomeAssistantError(msg) from err
     notifications: list[Any] = []
     for payload in response.payload or []:
         notifications.extend(payload.notifications or [])
     return notifications
+
+
+async def _refresh_schedule_status(vehicle: Vehicle) -> None:
+    """Best-effort wake/read so a completed batch updates local electric state."""
+    try:
+        await vehicle.refresh_electric_realtime_status()
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning(
+            "Unable to refresh electric status after charging schedule batch: %s",
+            err,
+        )
 
 
 async def _schedule_notification_marker(vehicle: Vehicle, action: str) -> set[datetime]:

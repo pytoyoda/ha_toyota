@@ -39,6 +39,12 @@ from .utils import (
 
 _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(seconds=120)
+# Backend states that may still change on their own after a stop from HA. Any
+# other value (stopped, None, or one we do not know) ends the polling.
+_SETTLING_STATES = frozenset({"starting", "running", "stopping"})
+# Polls allowed while settling after a stop: 3 x SCAN_INTERVAL is 6 minutes,
+# one default coordinator cycle, which picks up the final state anyway.
+_MAX_POLLS_AFTER_STOP = 3
 
 # Command success code in the V2 climate-control response payload.
 CLIMATE_COMMAND_OK = "000000"
@@ -320,6 +326,7 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
         self._attr_rear_defrost = False
         self._attr_native_current_temperature = None
         self._attr_climate_status = False
+        self._polls_after_stop = 0
 
         # User-set target-temp / defrost are applied on the next climate START
         # (Tier A sends the full desired body). This flag marks them dirty so a
@@ -422,12 +429,19 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
         independently controllable via ``select.*_seat_heater`` and
         ``switch.*_steering_wheel_heater`` entities (see select.py/switch.py).
         """
+        attrs: dict[str, Any] = {}
+        # The backend's own state (stopped/starting/running/stopping). The HVAC
+        # mode folds starting and running into "on", but a start the car never
+        # confirms sits in "starting" until Toyota drops it (about 2 minutes)
+        # and falls back to "stopped"; only "running" means the car is heating.
+        status = getattr(getattr(self.vehicle, "climate_status", None), "status", None)
+        if status is not None:
+            attrs["remote_status"] = status
         settings = getattr(self.vehicle, "climate_settings", None)
         if settings is None:
-            return None
+            return attrs or None
         heating = settings.heating_options
         seats = settings.seat_options
-        attrs: dict[str, Any] = {}
         if heating is not None:
             attrs["steering_heater"] = heating.steering_heater
         if seats is not None:
@@ -585,9 +599,25 @@ class ToyotaClimate(ToyotaBaseEntity, ClimateEntity):
             _LOGGER.exception("Error setting preset mode")
 
     async def async_update(self) -> None:
-        """Poll the car for fresh climate status (when climate is on)."""
-        if not self.climate_settings_on:
-            return
+        """Poll the car for fresh climate status until it settles.
+
+        Polls while climate is on. After a stop from HA the mode turns off at
+        once, but ``remote_status`` would otherwise keep the pre-stop value until
+        the next coordinator cycle, so polling continues while the backend still
+        reports a settling state (case-insensitive), at most
+        ``_MAX_POLLS_AFTER_STOP`` times. A stopped, missing or unknown state ends
+        it, so a parked car is never polled on a loop.
+        """
+        if self.climate_settings_on:
+            self._polls_after_stop = 0
+        else:
+            status = getattr(
+                getattr(self.vehicle, "climate_status", None), "status", None
+            )
+            settling = isinstance(status, str) and status.lower() in _SETTLING_STATES
+            if not settling or self._polls_after_stop >= _MAX_POLLS_AFTER_STOP:
+                return
+            self._polls_after_stop += 1
         try:
             await self._poll_status()
         except Exception:  # pylint: disable=W0718

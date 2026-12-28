@@ -373,8 +373,8 @@ so it does not overload the vehicle while the previous remote command is still
 being processed. Notification polling is limited to one request every 10
 seconds. A matching notification is only a synchronization barrier: Toyota
 may use the same category for successful and failed operations, so it does not
-mean the schedule change itself succeeded. The final vehicle refresh and card
-state comparison determine what Toyota applied. When a schedule is replaced,
+mean the schedule change itself succeeded. The final vehicle refresh and card state comparison determine what Toyota
+applied. When a schedule is replaced,
 the integration updates a vacated
 existing ID instead of deleting first and recreating it. If a later confirmed
 write fails, attempted updates are restored on a best-effort basis, even when
@@ -387,11 +387,9 @@ Home Assistant has since reported different schedules, preventing a dirty
 draft from accidentally deleting an externally added schedule. Toyota's remote
 API is not transactional, so a timeout whose result is not reported by the
 vehicle can still require checking the MyToyota app. After all writes are
-acknowledged, one realtime electric status refresh attempts to synchronize the
-vehicle's reported schedules. This is best-effort and is triggered by an
-explicit Apply action; it uses the vehicle modem and a small amount of 12 V
-battery. A refresh failure does not turn an already completed batch into a
-failed action.
+acknowledged, one normal coordinator refresh fetches the vehicle's general
+electric-status data to synchronize the reported schedules. It does not issue
+an electric realtime wake command, avoiding an additional modem/12 V request.
 
 While commands are being submitted and refreshed, the card shows the
 anticipated state and blocks further edits. It automatically updates and

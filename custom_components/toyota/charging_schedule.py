@@ -502,7 +502,6 @@ async def _execute_schedule_batch(
             ),
         )
         raise
-    await _refresh_schedule_status(vehicle)
 
 
 async def _restore_schedule_writes(
@@ -536,7 +535,6 @@ async def _restore_schedule_writes(
             await _restore_deleted_schedule(
                 hass, entry_id, vehicle, schedule_id, rollback.reported[schedule_id]
             )
-        await _refresh_schedule_status(vehicle)
     except HomeAssistantError as rollback_error:
         msg = "Batch failed and Toyota could not restore the prior schedules"
         raise HomeAssistantError(msg) from ExceptionGroup(
@@ -705,17 +703,6 @@ async def _raw_notifications(vehicle: Vehicle) -> list[Any]:
     for payload in response.payload or []:
         notifications.extend(payload.notifications or [])
     return notifications
-
-
-async def _refresh_schedule_status(vehicle: Vehicle) -> None:
-    """Best-effort wake/read so a completed batch updates local electric state."""
-    try:
-        await vehicle.refresh_electric_realtime_status()
-    except Exception as err:  # noqa: BLE001
-        _LOGGER.warning(
-            "Unable to refresh electric status after charging schedule batch: %s",
-            err,
-        )
 
 
 async def _schedule_notification_marker(vehicle: Vehicle, action: str) -> set[datetime]:

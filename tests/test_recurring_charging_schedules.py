@@ -273,7 +273,6 @@ async def test_apply_reconciles_all_schedules_with_one_refresh(
     hass, setup_actions, monkeypatch
 ):
     vehicle, coordinator, device_id = setup_actions
-    vehicle.refresh_electric_realtime_status = AsyncMock()
     monkeypatch.setattr(
         "custom_components.toyota.charging_schedule._schedule_notification_marker",
         AsyncMock(return_value=set()),
@@ -322,7 +321,6 @@ async def test_apply_reconciles_all_schedules_with_one_refresh(
     vehicle.create_charging_schedule.assert_not_awaited()
     await hass.async_block_till_done()
     coordinator.async_request_refresh.assert_awaited_once()
-    vehicle.refresh_electric_realtime_status.assert_awaited_once()
 
 
 async def test_apply_rolls_back_confirmed_updates_after_later_failure(
@@ -344,7 +342,6 @@ async def test_apply_rolls_back_confirmed_updates_after_later_failure(
         response,
         response,
     ]
-    vehicle.refresh_electric_realtime_status = AsyncMock()
     monkeypatch.setattr(
         "custom_components.toyota.charging_schedule._schedule_notification_marker",
         AsyncMock(return_value=set()),
@@ -384,7 +381,6 @@ async def test_apply_rolls_back_confirmed_updates_after_later_failure(
     rollback_calls = vehicle.update_charging_schedule.await_args_list[-2:]
     assert [call.args[0] for call in rollback_calls] == [2, 1]
     assert all(call.args[1].enabled is True for call in rollback_calls)
-    vehicle.refresh_electric_realtime_status.assert_awaited_once()
     await hass.async_block_till_done()
     coordinator.async_request_refresh.assert_awaited_once()
 
@@ -411,7 +407,6 @@ async def test_failed_later_delete_restores_deleted_schedule(
         status="success",
         errors=None,
     )
-    vehicle.refresh_electric_realtime_status = AsyncMock()
     monkeypatch.setattr(
         "custom_components.toyota.charging_schedule._schedule_notification_marker",
         AsyncMock(return_value=set()),
@@ -452,7 +447,6 @@ async def test_partial_create_failure_removes_new_schedule(
         errors=None,
     )
     vehicle.create_charging_schedule.side_effect = [response, TimeoutError()]
-    vehicle.refresh_electric_realtime_status = AsyncMock()
     monkeypatch.setattr(
         "custom_components.toyota.charging_schedule._schedule_notification_marker",
         AsyncMock(return_value=set()),
@@ -661,7 +655,6 @@ async def test_apply_accepts_json_example_payload(hass, setup_actions, monkeypat
         "custom_components.toyota.charging_schedule._wait_for_schedule_notification",
         AsyncMock(),
     )
-    vehicle.refresh_electric_realtime_status = AsyncMock()
     schedules = (
         '[{"enabled":true,"days":["mon"],'
         '"start_time":"22:00:00","end_time":"06:00:00"}]'
@@ -718,12 +711,12 @@ async def test_notification_lookup_failure_is_home_assistant_error(monkeypatch):
         await _raw_notifications(vehicle)
 
 
-async def test_final_electric_refresh_failure_does_not_fail_batch(
+async def test_successful_batch_uses_coordinator_refresh_only(
     hass, setup_actions, monkeypatch
 ):
-    vehicle, _, device_id = setup_actions
+    vehicle, coordinator, device_id = setup_actions
     vehicle.electric_status = SimpleNamespace(charging_schedules=[])
-    vehicle.refresh_electric_realtime_status = AsyncMock(side_effect=TimeoutError())
+    vehicle.refresh_electric_realtime_status = AsyncMock()
     monkeypatch.setattr(
         "custom_components.toyota.charging_schedule._schedule_notification_marker",
         AsyncMock(return_value=set()),
@@ -750,4 +743,5 @@ async def test_final_electric_refresh_failure_does_not_fail_batch(
     )
 
     vehicle.create_charging_schedule.assert_awaited_once()
-    vehicle.refresh_electric_realtime_status.assert_awaited_once()
+    vehicle.refresh_electric_realtime_status.assert_not_called()
+    coordinator.async_request_refresh.assert_awaited_once()

@@ -3,7 +3,7 @@ import {
   openTimePicker,
   scheduleElement,
   shellElement,
-} from "./charging_schedules_ui.js?v=ca49b1";
+} from "./charging_schedules_ui.js?v=7667ad";
 
 const FALLBACK = new Map([
   ["title", "Charging schedules"],

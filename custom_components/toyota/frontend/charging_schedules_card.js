@@ -3,7 +3,7 @@ import {
   openTimePicker,
   scheduleElement,
   shellElement,
-} from "./charging_schedules_ui.js?v=7e39ae";
+} from "./charging_schedules_ui.js?v=ca49b1";
 
 const FALLBACK = new Map([
   ["title", "Charging schedules"],
@@ -65,6 +65,11 @@ async function loadTranslations(target) {
 }
 
 class ToyotaChargingSchedulesCard extends HTMLElement {
+  disconnectedCallback() {
+    this._pickerDispose?.();
+    this._pickerDispose = undefined;
+  }
+
   static getStubConfig() {
     return { entity: "sensor.your_vehicle_charging_schedules" };
   }
@@ -90,13 +95,8 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
   }
 
   _render() {
-    if (!this._hass || !this._config) return;
-    const state = this._hass.states[this._config.entity];
-    if (!state) {
-      this.replaceChildren(emptyElement(this._text("entity_not_found")));
-      return;
-    }
-    this._ensureDraft(state);
+    const state = this._prepareRender();
+    if (!state) return;
     const shell = shellElement({
       title: state.attributes.friendly_name || this._text("title"),
       atLimit: this._draft.length >= 5,
@@ -113,9 +113,26 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
     if (this._error && shell.notice) shell.notice.textContent = this._error;
   }
 
+  _prepareRender() {
+    if (!this._hass || !this._config) return null;
+    const state = this._hass.states[this._config.entity];
+    if (state) this._ensureDraft(state);
+    if (!state || !this._draft) {
+      this.replaceChildren(emptyElement(this._text("entity_not_found")));
+      return null;
+    }
+    return state;
+  }
+
   _ensureDraft(state) {
-    if (this._draft) return;
-    const reported = state.attributes.schedules || [];
+    const reported = state.attributes.schedules;
+    if (!Array.isArray(reported)) return;
+    if (this._isBusy() || this._pickerDispose) return;
+    if (
+      this._draft &&
+      JSON.stringify(this._draft) !== JSON.stringify(this._source)
+    )
+      return;
     this._source = structuredClone(reported);
     this._draft = structuredClone(reported);
   }
@@ -191,13 +208,18 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
     if (!schedule) return;
     const time =
       field === "start" ? schedule.start_time : schedule.end_time || "06:00";
-    openTimePicker(
+    this._pickerDispose = openTimePicker(
       time,
       (key) => this._text(key),
       (value) => {
-        if (field === "start") schedule.start_time = value;
-        else schedule.end_time = value;
+        const target = this._draft?.at(index);
+        if (!target) return;
+        if (field === "start") target.start_time = value;
+        else target.end_time = value;
         this._render();
+      },
+      () => {
+        this._pickerDispose = undefined;
       },
     );
   }
@@ -250,6 +272,7 @@ class ToyotaChargingSchedulesCard extends HTMLElement {
       await this._hass.callService("toyota", "apply_charging_schedules", {
         entity_id: this._config.entity,
         schedules: this._serviceSchedules(expected),
+        expected_schedules: this._serviceSchedules(this._source),
       });
     } catch (error) {
       this._error = error.message || this._text("rejected");

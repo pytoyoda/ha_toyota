@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import AsyncMock
+
 import httpcore
 import httpx
 import pytest
@@ -69,6 +71,23 @@ async def test_login_error_sets_entry_state(
         for flow in hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     )
     assert reauth_started is (expected_state is ConfigEntryState.SETUP_ERROR)
+
+
+@pytest.mark.asyncio
+async def test_schedule_card_registers_when_login_retries(hass, monkeypatch):
+    """The card remains available when Toyota blocks entry setup."""
+    entry = _add_entry(hass)
+    _fake_login(monkeypatch, httpx.ConnectError("[Errno -3] Try again"))
+    register_card = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.toyota._async_register_schedule_card", register_card
+    )
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    register_card.assert_awaited_once_with(hass)
 
 
 class _StatusLoginError(ToyotaLoginError):

@@ -79,7 +79,12 @@ class _ScheduleRollback:
     reported: Mapping[int, Mapping[str, Any]]
     updates: list[int]
     created: list[Mapping[str, Any]]
+    deletes: list[int]
     original_error: Exception
+
+
+class _ScheduleWriteUncertainError(HomeAssistantError):
+    """A schedule command may have reached Toyota before transport failed."""
 
 
 def _schedule_time(value: object, field: str) -> ChargeTime:
@@ -370,13 +375,36 @@ async def _apply_schedules(
     locks = hass.data[DOMAIN].setdefault("_charging_schedule_locks", {})
     lock = locks.setdefault((entry_id, vehicle.vin), asyncio.Lock())
     async with lock:
-        batch = _schedule_diff(desired, new, _reported_schedule_data(vehicle))
+        reported = _reported_schedule_data(vehicle)
+        _assert_reported_schedules_unchanged(data, reported)
+        batch = _schedule_diff(desired, new, reported)
         if not batch.deletes and not batch.updates and not batch.new:
             return
         try:
             await _execute_schedule_batch(hass, entry_id, vehicle, batch)
         finally:
             await coordinator.async_request_refresh()
+
+
+def _assert_reported_schedules_unchanged(
+    data: Mapping[str, Any], reported: Mapping[int, Mapping[str, Any]]
+) -> None:
+    """Reject a card batch if its source state is no longer authoritative."""
+    expected_data = data.get("expected_schedules")
+    if expected_data is None:
+        return
+    expected, new = _desired_schedules({"schedules": expected_data})
+    if (
+        new
+        or expected.keys() != reported.keys()
+        or any(
+            _comparable_schedule(expected[schedule_id])
+            != _comparable_schedule(reported[schedule_id])
+            for schedule_id in expected
+        )
+    ):
+        msg = "Vehicle schedules changed while editing; revert and try again"
+        raise HomeAssistantError(msg)
 
 
 def _schedule_diff(
@@ -417,24 +445,48 @@ async def _execute_schedule_batch(
     """Execute schedule operations serially and finish with one status refresh."""
     attempted_updates: list[int] = []
     attempted_creates: list[Mapping[str, Any]] = []
+    attempted_deletes: list[int] = []
     try:
         for item in batch.updates:
-            attempted_updates.append(item["schedule_id"])
-            await _write_and_wait(
-                hass, entry_id, vehicle, "update_charging_schedule", item
+            marker = await _track_schedule_write(
+                _send_schedule_write(
+                    hass,
+                    entry_id,
+                    vehicle,
+                    "update_charging_schedule",
+                    item,
+                ),
+                attempted_updates,
+                item["schedule_id"],
+            )
+            await _wait_for_schedule_notification(
+                vehicle, "update_charging_schedule", marker
             )
         for item in batch.new:
-            attempted_creates.append(item)
-            await _write_and_wait(
-                hass, entry_id, vehicle, "create_charging_schedule", item
+            marker = await _track_schedule_write(
+                _send_schedule_write(
+                    hass, entry_id, vehicle, "create_charging_schedule", item
+                ),
+                attempted_creates,
+                item,
+            )
+            await _wait_for_schedule_notification(
+                vehicle, "create_charging_schedule", marker
             )
         for schedule_id in batch.deletes:
-            await _write_and_wait(
-                hass,
-                entry_id,
-                vehicle,
-                "delete_charging_schedule",
-                {"schedule_id": schedule_id},
+            marker = await _track_schedule_write(
+                _send_schedule_write(
+                    hass,
+                    entry_id,
+                    vehicle,
+                    "delete_charging_schedule",
+                    {"schedule_id": schedule_id},
+                ),
+                attempted_deletes,
+                schedule_id,
+            )
+            await _wait_for_schedule_notification(
+                vehicle, "delete_charging_schedule", marker
             )
     except Exception as err:
         await _restore_schedule_writes(
@@ -445,6 +497,7 @@ async def _execute_schedule_batch(
                 batch.reported,
                 attempted_updates,
                 attempted_creates,
+                attempted_deletes,
                 err,
             ),
         )
@@ -458,7 +511,7 @@ async def _restore_schedule_writes(
     vehicle: Vehicle,
     rollback: _ScheduleRollback,
 ) -> None:
-    """Best-effort restore confirmed writes after a later batch failure."""
+    """Best-effort restore uncertain or confirmed writes after a failure."""
     try:
         for schedule_id in reversed(rollback.updates):
             await _write_and_wait(
@@ -479,7 +532,11 @@ async def _restore_schedule_writes(
                     "delete_charging_schedule",
                     {"schedule_id": schedule_id},
                 )
-        await vehicle.refresh_electric_realtime_status()
+        for schedule_id in reversed(rollback.deletes):
+            await _restore_deleted_schedule(
+                hass, entry_id, vehicle, schedule_id, rollback.reported[schedule_id]
+            )
+        await _refresh_schedule_status(vehicle)
     except HomeAssistantError as rollback_error:
         msg = "Batch failed and Toyota could not restore the prior schedules"
         raise HomeAssistantError(msg) from ExceptionGroup(
@@ -499,10 +556,30 @@ async def _unexpected_schedule_ids(
     while loop.time() < deadline:
         schedules = await _read_rollback_schedules(vehicle)
         unexpected = _matching_new_schedule_ids(schedules, original_ids, created)
-        if unexpected or not schedules:
+        if unexpected:
             return unexpected
         await asyncio.sleep(_SCHEDULE_POLL_INTERVAL)
     return []
+
+
+async def _restore_deleted_schedule(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    schedule_id: int,
+    reported: Mapping[str, Any],
+) -> None:
+    """Recreate a schedule only when rollback confirms it is missing."""
+    schedules = await _read_rollback_schedules(vehicle)
+    if any(schedule.id == schedule_id for schedule in schedules):
+        return
+    await _write_and_wait(
+        hass,
+        entry_id,
+        vehicle,
+        "create_charging_schedule",
+        {key: value for key, value in reported.items() if key != "schedule_id"},
+    )
 
 
 async def _read_rollback_schedules(vehicle: Vehicle) -> list[ChargingSchedule]:
@@ -569,9 +646,36 @@ async def _write_and_wait(
     data: Mapping[str, Any],
 ) -> None:
     """Send one schedule write and wait for its completion notification."""
+    marker = await _send_schedule_write(hass, entry_id, vehicle, action, data)
+    await _wait_for_schedule_notification(vehicle, action, marker)
+
+
+async def _send_schedule_write(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    action: str,
+    data: Mapping[str, Any],
+) -> set[datetime]:
+    """Capture a notification marker and send one accepted write."""
     marker = await _schedule_notification_marker(vehicle, action)
     await _send_validated_write(hass, entry_id, vehicle, action, data)
-    await _wait_for_schedule_notification(vehicle, action, marker)
+    return marker
+
+
+async def _track_schedule_write[Attempt: (int, Mapping[str, Any])](
+    send: Awaitable[set[datetime]],
+    attempted: list[Attempt],
+    marker_value: Attempt,
+) -> set[datetime]:
+    """Track writes once Toyota may have accepted them."""
+    try:
+        marker = await send
+    except _ScheduleWriteUncertainError:
+        attempted.append(marker_value)
+        raise
+    attempted.append(marker_value)
+    return marker
 
 
 async def _send_validated_write(
@@ -688,7 +792,7 @@ async def _send_schedule_command(
             "Toyota schedule request failed; check the vehicle's schedule "
             "before retrying"
         )
-        raise HomeAssistantError(msg) from err
+        raise _ScheduleWriteUncertainError(msg) from err
 
 
 def _validate_schedule_response(
@@ -718,6 +822,8 @@ def _validate_schedule_response(
             if return_code is None
             else "Toyota rejected the schedule request"
         )
+        if return_code is None:
+            raise _ScheduleWriteUncertainError(msg)
         raise HomeAssistantError(msg)
 
 

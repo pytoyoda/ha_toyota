@@ -290,7 +290,7 @@ export function emptyElement(message) {
   return card;
 }
 
-export function openTimePicker(time, labels, onConfirm) {
+export function openTimePicker(time, labels, onConfirm, onClose) {
   const dialog = node("dialog", "time-dialog");
   const style = node("style");
   style.textContent = CARD_STYLES;
@@ -303,12 +303,17 @@ export function openTimePicker(time, labels, onConfirm) {
   };
   redraw();
   dialog.addEventListener("close", () => {
-    if (dialog.returnValue === "confirm")
-      onConfirm(`${state.hour}:${state.minute}`);
+    const confirmed = dialog.returnValue === "confirm";
     dialog.remove();
+    onClose();
+    if (confirmed) onConfirm(`${state.hour}:${state.minute}`);
   });
   document.body.append(dialog);
   dialog.showModal();
+  return () => {
+    if (dialog.open) dialog.close("cancel");
+    else dialog.remove();
+  };
 }
 
 function timePickerChildren(state, labels, dialog, redraw) {

@@ -45,6 +45,9 @@
     },
     "delete_charging_schedule": {
       "service": "mdi:calendar-remove"
+    },
+    "apply_charging_schedules": {
+      "service": "mdi:calendar-sync"
     }
   }
 }

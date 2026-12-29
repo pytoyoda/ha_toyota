@@ -447,47 +447,13 @@ async def _execute_schedule_batch(
     attempted_creates: list[Mapping[str, Any]] = []
     attempted_deletes: list[int] = []
     try:
-        for item in batch.updates:
-            marker = await _track_schedule_write(
-                _send_schedule_write(
-                    hass,
-                    entry_id,
-                    vehicle,
-                    "update_charging_schedule",
-                    item,
-                ),
-                attempted_updates,
-                item["schedule_id"],
-            )
-            await _wait_for_schedule_notification(
-                vehicle, "update_charging_schedule", marker
-            )
-        for item in batch.new:
-            marker = await _track_schedule_write(
-                _send_schedule_write(
-                    hass, entry_id, vehicle, "create_charging_schedule", item
-                ),
-                attempted_creates,
-                item,
-            )
-            await _wait_for_schedule_notification(
-                vehicle, "create_charging_schedule", marker
-            )
-        for schedule_id in batch.deletes:
-            marker = await _track_schedule_write(
-                _send_schedule_write(
-                    hass,
-                    entry_id,
-                    vehicle,
-                    "delete_charging_schedule",
-                    {"schedule_id": schedule_id},
-                ),
-                attempted_deletes,
-                schedule_id,
-            )
-            await _wait_for_schedule_notification(
-                vehicle, "delete_charging_schedule", marker
-            )
+        await _execute_updates(
+            hass, entry_id, vehicle, batch.updates, attempted_updates
+        )
+        await _execute_creates(hass, entry_id, vehicle, batch.new, attempted_creates)
+        await _execute_deletes(
+            hass, entry_id, vehicle, batch.deletes, attempted_deletes
+        )
     except Exception as err:
         await _restore_schedule_writes(
             hass,
@@ -502,6 +468,73 @@ async def _execute_schedule_batch(
             ),
         )
         raise
+
+
+async def _execute_updates(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    updates: list[Mapping[str, Any]],
+    attempted: list[int],
+) -> None:
+    """Execute schedule updates in order."""
+    for item in updates:
+        marker = await _track_schedule_write(
+            _send_schedule_write(
+                hass, entry_id, vehicle, "update_charging_schedule", item
+            ),
+            attempted,
+            item["schedule_id"],
+        )
+        await _wait_for_schedule_notification(
+            vehicle, "update_charging_schedule", marker
+        )
+
+
+async def _execute_creates(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    creates: list[Mapping[str, Any]],
+    attempted: list[Mapping[str, Any]],
+) -> None:
+    """Execute schedule creates in order."""
+    for item in creates:
+        marker = await _track_schedule_write(
+            _send_schedule_write(
+                hass, entry_id, vehicle, "create_charging_schedule", item
+            ),
+            attempted,
+            item,
+        )
+        await _wait_for_schedule_notification(
+            vehicle, "create_charging_schedule", marker
+        )
+
+
+async def _execute_deletes(
+    hass: HomeAssistant,
+    entry_id: str,
+    vehicle: Vehicle,
+    deletes: list[int],
+    attempted: list[int],
+) -> None:
+    """Execute schedule deletes in order."""
+    for schedule_id in deletes:
+        marker = await _track_schedule_write(
+            _send_schedule_write(
+                hass,
+                entry_id,
+                vehicle,
+                "delete_charging_schedule",
+                {"schedule_id": schedule_id},
+            ),
+            attempted,
+            schedule_id,
+        )
+        await _wait_for_schedule_notification(
+            vehicle, "delete_charging_schedule", marker
+        )
 
 
 async def _restore_schedule_writes(

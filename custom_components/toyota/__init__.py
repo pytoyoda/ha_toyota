@@ -360,7 +360,7 @@ async def _async_register_schedule_card(hass: HomeAssistant) -> None:
             ),
         ]
     )
-    add_extra_js_url(hass, "/api/toyota/charging-schedules-card.js?v=7667ad")
+    add_extra_js_url(hass, "/api/toyota/charging-schedules-card.js?v=0775db")
     bucket["_charging_schedule_card_registered"] = True
 
 
